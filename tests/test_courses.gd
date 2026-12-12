@@ -42,6 +42,8 @@ func test_broken_holes_are_reported() -> void:
 	# [rows, par, text the reported problem must contain]
 	var cases := [
 		[["XXXXX", "XGHGX", "XFFX", "XEFFX", "XXXXX"], 4, "wide, expected"],
+		# A short row above the cup must not make the cup lookup read past the row.
+		[["XXXXX", "XFFX", "XGHGX", "XEFFX", "XXXXX"], 4, "wide, expected"],
 		[["XXXXX", "XGHGX", "XFQFX", "XEFFX", "XXXXX"], 4, "unknown character 'Q'"],
 		[["XXXXX", "XGHGX", "FFFFX", "XEFFX", "XXXXX"], 4, "border tile at (0, 2)"],
 		[["XXXXX", "XGHGX", "XFFFX", "XFFFX", "XXXXX"], 4, "no tee"],
@@ -78,9 +80,11 @@ func _problems(hole: HoleData) -> Array[String]:
 		problems.append("has no rows")
 		return problems
 	var counts := {}
+	var ragged := false
 	for y in hole.height():
 		var row := hole.rows[y]
 		if row.length() != hole.width():
+			ragged = true
 			problems.append("row %d is %d wide, expected %d" % [y, row.length(), hole.width()])
 		for x in row.length():
 			var c := row[x]
@@ -95,7 +99,8 @@ func _problems(hole: HoleData) -> Array[String]:
 	var cups: int = counts.get("H", 0)
 	if cups != 1:
 		problems.append("%d cups (H), expected 1" % cups)
-	else:
+	elif not ragged:
+		# Tile lookups assume equal row widths, so this check waits until the widths are fixed.
 		var cup := hole.find_tile(TileKind.Type.HOLE)
 		var green_next_to_cup := false
 		for offset in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
