@@ -1,19 +1,12 @@
 extends Node
-## Runs one hole: tile selection, the two-step swing (direction, then power),
-## ball flight and the landing rules (trees, water, out of bounds, hole).
+## Runs the round: the state machine, input, ball flight animation and the HUD.
+## The rules themselves live in Clubs, ShotRules, Swing and Scoring.
 
 enum State { AIM, SWING_DIRECTION, SWING_POWER, FLIGHT, DONE }
 
 ## Space reserved above and below the course for the HUD, in viewport pixels.
 const TOP_HEIGHT := 230.0
 const BOTTOM_HEIGHT := 420.0
-
-## Half-width of the aiming beam's sweep either side of the target.
-const DIRECTION_AMPLITUDE := deg_to_rad(18.0)
-## Seconds for one full left-right-left sweep (at swing speed 1).
-const DIRECTION_PERIOD := 1.6
-## Seconds for the power bar to go out to max range and back (at swing speed 1).
-const POWER_PERIOD := 1.4
 
 const AIM_HINT := "Tap a bright tile to aim."
 
@@ -62,12 +55,10 @@ func _process(delta: float) -> void:
 	match state:
 		State.SWING_DIRECTION:
 			swing_time += delta * swing_speed
-			course.beam_angle = aim_angle + DIRECTION_AMPLITUDE * sin(swing_time * TAU / DIRECTION_PERIOD)
+			course.beam_angle = Swing.beam_angle(aim_angle, swing_time)
 		State.SWING_POWER:
 			swing_time += delta * swing_speed
-			var phase := fmod(swing_time / POWER_PERIOD, 1.0)
-			var t := phase * 2.0 if phase < 0.5 else 2.0 - phase * 2.0
-			course.power = t * _max_range()
+			course.power = Swing.power(swing_time, _max_range())
 
 
 func _build_club_buttons() -> void:
@@ -120,7 +111,7 @@ func _enter_aim(message: String) -> void:
 	target_cell = Vector2i(-1, -1)
 	course.ball_height = 0.0
 	var hole_cell := hole.find_tile(TileKind.Type.HOLE)
-	club = Clubs.suggest(_lie(), Vector2(ball_cell).distance_to(Vector2(hole_cell)))
+	club = Clubs.suggest(_lie(), ShotRules.distance(ball_cell, hole_cell))
 	_set_message(message)
 	_update_ui()
 
@@ -129,21 +120,24 @@ func _on_club_pressed(id: Clubs.Id) -> void:
 	if state != State.AIM:
 		return
 	club = id
-	if target_cell.x >= 0 and _distance_to(target_cell) > _max_range():
+	if target_cell.x >= 0 and ShotRules.distance(ball_cell, target_cell) > _max_range():
 		target_cell = Vector2i(-1, -1)
 		_set_message(AIM_HINT)
 	_update_ui()
 
 
 func _on_tile_tapped(cell: Vector2i) -> void:
-	if state != State.AIM or cell == ball_cell:
+	if state != State.AIM:
 		return
-	if hole.get_tile(cell) == TileKind.Type.TREES:
-		_set_message("You can't aim into the trees.")
-		return
-	if _distance_to(cell) > _max_range() + 0.01:
-		_set_message("Out of range for the %s." % Clubs.NAMES[club])
-		return
+	match ShotRules.check_target(hole, ball_cell, cell, _max_range()):
+		ShotRules.Target.BALL_TILE:
+			return
+		ShotRules.Target.TREES:
+			_set_message("You can't aim into the trees.")
+			return
+		ShotRules.Target.OUT_OF_RANGE:
+			_set_message("Out of range for the %s." % Clubs.NAMES[club])
+			return
 	target_cell = cell
 	_set_message("Press Swing.")
 	_update_ui()
@@ -160,7 +154,7 @@ func _on_swing_pressed() -> void:
 			swing_speed = Clubs.swing_speed(_lie())
 			aim_angle = (Vector2(target_cell) - Vector2(ball_cell)).angle()
 			course.beam_angle = aim_angle
-			course.target_distance = _distance_to(target_cell)
+			course.target_distance = ShotRules.distance(ball_cell, target_cell)
 			course.beam_length = course.target_distance
 			_set_message("Press to lock the direction.")
 		State.SWING_DIRECTION:
@@ -178,28 +172,17 @@ func _on_swing_pressed() -> void:
 
 func _take_shot() -> void:
 	strokes += 1
-	var start := _cell_center(ball_cell)
-	var end := start + Vector2.from_angle(shot_angle) * shot_power
-	var path := _cells_on_path(start, end)
-
-	# Trees stop the ball on the last tile before them.
-	var landing := ball_cell
-	var hit_trees := false
-	for cell in path:
-		if hole.is_inside(cell) and hole.get_tile(cell) == TileKind.Type.TREES:
-			hit_trees = true
-			break
-		landing = cell
-
-	_set_message("Blocked by the trees!" if hit_trees else "")
-	var fly_to := _cell_center(landing) if hole.is_inside(landing) else end
+	var shot := ShotRules.resolve(hole, ball_cell, shot_angle, shot_power)
+	_set_message("Blocked by the trees!" if shot.hit_trees else "")
+	var start := ShotRules.cell_center(ball_cell)
+	var fly_to := ShotRules.cell_center(shot.landing) if hole.is_inside(shot.landing) else shot.end
 	var dist := start.distance_to(fly_to)
 	var peak := 0.0 if club == Clubs.Id.PUTTER else clampf(dist / 6.0, 0.3, 1.0)
 
 	state = State.FLIGHT
 	var tween := create_tween()
 	tween.tween_method(_set_flight.bind(start, fly_to, peak), 0.0, 1.0, 0.3 + dist * 0.08)
-	tween.tween_callback(_on_ball_landed.bind(landing, path))
+	tween.tween_callback(_on_ball_landed.bind(shot))
 
 
 func _set_flight(t: float, from: Vector2, to: Vector2, peak: float) -> void:
@@ -207,20 +190,19 @@ func _set_flight(t: float, from: Vector2, to: Vector2, peak: float) -> void:
 	course.ball_height = sin(t * PI) * peak
 
 
-func _on_ball_landed(landing: Vector2i, path: Array[Vector2i]) -> void:
-	match hole.get_tile(landing):
-		TileKind.Type.HOLE:
-			_place_ball(landing)
+func _on_ball_landed(shot: ShotRules.Result) -> void:
+	strokes += shot.penalty
+	match shot.outcome:
+		ShotRules.Outcome.HOLED:
+			_place_ball(shot.landing)
 			_finish_hole()
-		TileKind.Type.WATER:
-			strokes += 1
-			_penalty_drop(_water_drop_cell(path, landing),
+		ShotRules.Outcome.WATER:
+			_penalty_drop(shot.next_cell,
 					"Splash! +1 penalty stroke. Dropped where the ball crossed into the water.")
-		TileKind.Type.OUT_OF_BOUNDS:
-			strokes += 1
-			_penalty_drop(ball_cell, "Out of bounds! +1 penalty stroke. Replay from the previous spot.")
+		ShotRules.Outcome.OUT_OF_BOUNDS:
+			_penalty_drop(shot.next_cell, "Out of bounds! +1 penalty stroke. Replay from the previous spot.")
 		_:
-			_place_ball(landing)
+			_place_ball(shot.landing)
 			_enter_aim(message_label.text if message_label.text != "" else AIM_HINT)
 
 
@@ -234,35 +216,11 @@ func _penalty_drop(cell: Vector2i, message: String) -> void:
 		_enter_aim(message))
 
 
-## The last dry, playable tile the ball passed over before landing in the water
-## (golf rule 17: drop where the ball last crossed into the penalty area).
-## Falls back to the previous spot if there is none.
-func _water_drop_cell(path: Array[Vector2i], landing: Vector2i) -> Vector2i:
-	var drop := ball_cell
-	for cell in path:
-		if cell == landing:
-			break
-		if hole.is_inside(cell) and TileKind.is_playable(hole.get_tile(cell)):
-			drop = cell
-	return drop
-
-
-## Every tile the straight line from start to end passes through, excluding the ball's tile.
-func _cells_on_path(start: Vector2, end: Vector2) -> Array[Vector2i]:
-	var cells: Array[Vector2i] = []
-	var steps := maxi(1, ceili(start.distance_to(end) / 0.05))
-	for i in range(1, steps + 1):
-		var cell := Vector2i(start.lerp(end, float(i) / steps).floor())
-		if cell != ball_cell and (cells.is_empty() or cells.back() != cell):
-			cells.append(cell)
-	return cells
-
-
 func _finish_hole() -> void:
 	state = State.DONE
 	scores.append(strokes)
-	result_label.text = "%s\n%s (par %d)\nRound: %s" % [
-			_score_name(), _strokes_text(strokes), hole.par, _format_to_par(_round_to_par())]
+	result_label.text = "%s\n%s (par %d)\nRound: %s" % [Scoring.score_name(strokes, hole.par),
+			Scoring.strokes_text(strokes), hole.par, Scoring.format_to_par(_round_to_par())]
 	var last_hole := hole_index == course_data.holes.size() - 1
 	play_again_button.text = "Final score" if last_hole else "Next hole"
 	result_panel.show()
@@ -282,55 +240,22 @@ func _on_result_button_pressed() -> void:
 
 func _show_final_score() -> void:
 	round_over = true
-	var total := 0
-	for s in scores:
-		total += s
-	var front := 0
-	for i in mini(9, scores.size()):
-		front += scores[i]
+	var total := Scoring.total(scores)
+	var front := Scoring.front_nine(scores)
 	result_label.text = "Round complete\n%s (%s)\nOut %d   In %d" % [
-			_strokes_text(total), _format_to_par(_round_to_par()), front, total - front]
+			Scoring.strokes_text(total), Scoring.format_to_par(_round_to_par()), front, total - front]
 	play_again_button.text = "Play again"
 
 
-## Strokes over (+) or under (-) par for the holes finished so far.
 func _round_to_par() -> int:
-	var diff := 0
-	for i in scores.size():
-		diff += scores[i] - course_data.holes[i].par
-	return diff
-
-
-func _strokes_text(count: int) -> String:
-	return "1 stroke" if count == 1 else "%d strokes" % count
-
-
-func _format_to_par(diff: int) -> String:
-	if diff == 0:
-		return "E"
-	return "%+d" % diff
-
-
-func _score_name() -> String:
-	if strokes == 1:
-		return "Hole in one!"
-	var diff := strokes - hole.par
-	match diff:
-		-3: return "Albatross!"
-		-2: return "Eagle!"
-		-1: return "Birdie!"
-		0: return "Par"
-		1: return "Bogey"
-		2: return "Double bogey"
-		3: return "Triple bogey"
-	return "+%d" % diff if diff > 0 else "%d" % diff
+	return Scoring.round_to_par(scores, course_data.holes)
 
 
 func _update_ui() -> void:
 	var lie := _lie()
 	info_label.text = "Hole %d: %s   Par %d" % [hole_index + 1, hole.hole_name, hole.par]
 	lie_label.text = "Strokes %d   Round %s   %s   %s %.1f" % [
-			strokes, _format_to_par(_round_to_par()), TileKind.NAMES[lie], Clubs.NAMES[club], _max_range()]
+			strokes, Scoring.format_to_par(_round_to_par()), TileKind.NAMES[lie], Clubs.NAMES[club], _max_range()]
 	for id in club_buttons.size():
 		var button := club_buttons[id]
 		button.disabled = state != State.AIM or not Clubs.is_allowed(id, lie)
@@ -354,7 +279,7 @@ func _set_message(text: String) -> void:
 
 func _place_ball(cell: Vector2i) -> void:
 	ball_cell = cell
-	course.ball_pos = _cell_center(cell)
+	course.ball_pos = ShotRules.cell_center(cell)
 	course.ball_height = 0.0
 
 
@@ -365,10 +290,3 @@ func _lie() -> TileKind.Type:
 func _max_range() -> float:
 	return Clubs.max_range(club, _lie())
 
-
-func _distance_to(cell: Vector2i) -> float:
-	return Vector2(ball_cell).distance_to(Vector2(cell))
-
-
-func _cell_center(cell: Vector2i) -> Vector2:
-	return Vector2(cell) + Vector2(0.5, 0.5)

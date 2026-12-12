@@ -37,6 +37,20 @@ func fail(message: String) -> void:
 	_fail("failed", message)
 
 
+## Runs frames until `condition` returns true or `timeout` seconds of game time have passed,
+## and returns whether the condition was met. Use it with await to let tweens and timers run:
+##   assert_true(await wait_until(func() -> bool: return main.state == main.State.AIM), "back to aiming")
+## Don't await a signal directly in a test: if it never fires, the whole run hangs.
+func wait_until(condition: Callable, timeout := 5.0) -> bool:
+	var waited := 0.0
+	while not condition.call():
+		if waited >= timeout:
+			return false
+		await _tree.process_frame
+		waited += _tree.root.get_process_delta_time()
+	return true
+
+
 ## Adds `node` to the scene tree (so _ready runs) and frees it after the test.
 func add_node(node: Node) -> Node:
 	_tree.root.add_child(node)
