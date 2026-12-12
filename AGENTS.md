@@ -151,6 +151,13 @@ Add `tests/test_<area>.gd` with `extends "res://tests/gd_test.gd"` and `func tes
 Each method runs on a fresh instance. Assertions: `assert_true/false`, `assert_eq/ne` (type-strict), `assert_almost`, `fail`.
 `add_node(node)` adds a node to the tree (so `_ready` runs) and frees it after the test.
 
+Tests that need frames to pass (tweens, timers, animations) use `await wait_until(condition, timeout)`,
+which runs frames until the condition holds and returns false if `timeout` seconds of game time pass first:
+`assert_true(await wait_until(func() -> bool: return main.state == main.State.AIM), "ball landed")`.
+Never await a signal directly: if it doesn't fire, the run hangs instead of failing.
+Tests run with `--fixed-fps 60`, so game time passes without waiting for real time and waiting costs little.
+For a shot through the scene, `_shoot()` in `tests/test_main_scene.gd` hits exactly at a target.
+
 ## Code Review Rules
 
 Reviewers (Codex on pull requests, or any agent asked to review) apply these on top of general correctness.

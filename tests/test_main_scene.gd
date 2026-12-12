@@ -1,6 +1,7 @@
 extends "res://tests/gd_test.gd"
-## The main scene: it loads, every hole starts, and the aiming and round flow from
-## openspec/specs/aiming-and-swing and openspec/specs/scoring work on a small test hole.
+## The main scene: it loads, every hole starts, and the aiming, shot and round flow from
+## openspec/specs/aiming-and-swing, shot-resolution and scoring work on a small test hole.
+## The shot tests wait for the real flight and drop animations, so they await wait_until().
 
 ## Tee at (3, 5), cup at (3, 1), 4 tiles apart. Trees at (2, 3), water at (4, 3).
 const TEST_ROWS: Array[String] = [
@@ -33,6 +34,20 @@ func _course(hole_count := 1) -> CourseData:
 		hole.rows = PackedStringArray(TEST_ROWS)
 		course.holes.append(hole)
 	return course
+
+
+## Hits a shot exactly at `target`: the direction is locked before the beam moves and the power bar
+## is set to the exact distance. Returns with the ball in flight.
+func _shoot(main: Node, target: Vector2i) -> void:
+	main._on_tile_tapped(target)
+	main._on_swing_pressed()
+	main._on_swing_pressed()
+	main.course.power = ShotRules.distance(main.ball_cell, target)
+	main._on_swing_pressed()
+
+
+func _wait_for_state(main: Node, state: int) -> bool:
+	return await wait_until(func() -> bool: return main.state == state)
 
 
 ## Taps a target and presses Swing three times, leaving the ball in flight.
@@ -171,29 +186,54 @@ func test_no_input_during_flight() -> void:
 		assert_true(button.disabled, button.text + " button")
 
 
-# --- Landing -------------------------------------------------------------------
+# --- Shots (real flight and drop animations) ----------------------------------
 
-func test_holed_ball_finishes_the_hole() -> void:
+func test_shot_lands_and_play_continues_from_there() -> void:
 	var main := _main(_course())
-	main.strokes = 3
-	var shot := ShotRules.Result.new()
-	shot.outcome = ShotRules.Outcome.HOLED
-	shot.landing = Vector2i(3, 1)
-	main._on_ball_landed(shot)
-	assert_eq(main.state, main.State.DONE)
-	assert_eq(main.scores, [3] as Array[int])
+	_shoot(main, Vector2i(3, 2))
+	assert_eq(main.state, main.State.FLIGHT)
+	assert_true(await _wait_for_state(main, main.State.AIM), "the ball lands and aiming starts again")
+	assert_eq(main.ball_cell, Vector2i(3, 2))
+	assert_eq(main.strokes, 1)
+	assert_eq(main.message_label.text, main.AIM_HINT)
 
 
-func test_penalty_adds_a_stroke() -> void:
+func test_shot_into_trees_stops_before_them() -> void:
 	var main := _main(_course())
-	main.strokes = 1
-	var shot := ShotRules.Result.new()
-	shot.outcome = ShotRules.Outcome.WATER
-	shot.penalty = 1
-	shot.next_cell = Vector2i(4, 4)
-	main._on_ball_landed(shot)
+	_shoot(main, Vector2i(1, 1))  # the line reaches the trees at (2, 3) after crossing (3, 4) and (2, 4)
+	assert_true(await _wait_for_state(main, main.State.AIM), "the ball lands")
+	assert_eq(main.ball_cell, Vector2i(2, 4))
+	assert_eq(main.strokes, 1)
+	assert_eq(main.message_label.text, "Blocked by the trees!")
+
+
+func test_shot_into_water_is_dropped_on_the_last_dry_tile() -> void:
+	var main := _main(_course())
+	_shoot(main, Vector2i(4, 3))  # crosses (3, 4) and (4, 4), lands in the water at (4, 3)
+	assert_true(await wait_until(func() -> bool: return main.strokes == 2), "penalty stroke on landing")
+	assert_true(main.message_label.text.begins_with("Splash!"), main.message_label.text)
+	assert_true(await _wait_for_state(main, main.State.AIM), "the ball is dropped")
+	assert_eq(main.ball_cell, Vector2i(4, 4))
 	assert_eq(main.strokes, 2)
-	assert_true(main.message_label.text.begins_with("Splash!"))
+
+
+func test_shot_out_of_bounds_is_replayed_from_the_tee() -> void:
+	var main := _main(_course())
+	_shoot(main, Vector2i(3, 6))
+	assert_true(await _wait_for_state(main, main.State.AIM), "the ball is replayed")
+	assert_eq(main.ball_cell, TEE)
+	assert_eq(main.strokes, 2)
+	assert_true(main.message_label.text.begins_with("Out of bounds!"), main.message_label.text)
+
+
+func test_shot_into_the_cup_finishes_the_hole() -> void:
+	var main := _main(_course())
+	_shoot(main, Vector2i(3, 1))
+	assert_true(await _wait_for_state(main, main.State.DONE), "the hole is finished")
+	assert_eq(main.ball_cell, Vector2i(3, 1))
+	assert_eq(main.scores, [1] as Array[int])
+	assert_true(main.result_panel.visible, "result shown")
+	assert_true(main.result_label.text.begins_with("Hole in one!"), main.result_label.text)
 
 
 # --- Round ---------------------------------------------------------------------
