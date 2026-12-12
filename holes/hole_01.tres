@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="HoleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hole_data.gd" id="1_hole"]
+
+[resource]
+script = ExtResource("1_hole")
+hole_name = "Opening drive"
+par = 4
+rows = PackedStringArray("XXXXXXXXXXXX", "XTTTDRRDTTTX", "XTDRCCCCRDTX", "XDRCGGGGCBDX", "XRBCGGHGCRRX", "XRBCGGGGCRDX", "XDRRCCCCRRTX", "XTDRRFFFRRDX", "XWWDRFFFFRDX", "XWWWRFFFFBRX", "XWWWRFFFFRRX", "XTWRRFFFRRDX", "XTDRFFFFRRTX", "XTDRRFFRRDTX", "XTTDRRRRDTTX", "XTDRRRRRRDTX", "XTTDREERDTTX", "XXXXXXXXXXXX")

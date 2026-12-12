@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="HoleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hole_data.gd" id="1_hole"]
+
+[resource]
+script = ExtResource("1_hole")
+hole_name = "Out of bounds right"
+par = 4
+rows = PackedStringArray("XXXXXXXXXXXX", "XTTDRRRRDTXX", "XTDRCCCCRDXX", "XDRCGGHGCRXX", "XRBCGGGGCBXX", "XDRRCCCCRRXX", "XTDRRFFRRDXX", "XTDBRFFRBDXX", "XTDRRFFRRDXX", "XTDRFFFFRDXX", "XTDBFFFFBDXX", "XTDRFFFFRDXX", "XTTDRFFRDDXX", "XTTDRFFRDDXX", "XTTDRRRRDDXX", "XTTTDRRDDDXX", "XTTTDREEDDXX", "XXXXXXXXXXXX")

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="HoleData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hole_data.gd" id="1_hole"]
+
+[resource]
+script = ExtResource("1_hole")
+hole_name = "Around the lake"
+par = 5
+rows = PackedStringArray("XXXXXXXXXXXX", "XTTTTDRRDTTX", "XTTTDRCCCRDX", "XTTDRCGGGCRX", "XTTDBCGHGCRX", "XTTDRCGGGCBX", "XTTDRRCCCRRX", "XTTDRRFFFRDX", "XTTDRFFFFRDX", "XTDRRFFFRRDX", "XTDRFFFRRWWX", "XDRFFFRRWWWX", "XRFFFRRWWWWX", "XRFFFRRWWWWX", "XRFFFFRRWWWX", "XRRFFFFRRWWX", "XDRRFFFFRRDX", "XTDRRFFFFRDX", "XTTDRRFFFRDX", "XTTDRRFFFRTX", "XTTTDRRFFRTX", "XTTTDRRFRRTX", "XTTTTDREERTX", "XXXXXXXXXXXX")
