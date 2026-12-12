@@ -31,3 +31,9 @@ func test_find_tile() -> void:
 	var hole := _hole(["XXX", "XHX", "XEX"])
 	assert_eq(hole.find_tile(TileKind.Type.HOLE), Vector2i(1, 1))
 	assert_eq(hole.find_tile(TileKind.Type.WATER), Vector2i(-1, -1))
+
+
+## With several tees the round starts on the first, reading rows top to bottom, each left to right.
+func test_find_tile_returns_the_first_in_reading_order() -> void:
+	var hole := _hole(["XXE", "EXX"])
+	assert_eq(hole.find_tile(TileKind.Type.TEE), Vector2i(2, 0))
