@@ -9,9 +9,32 @@ GODOT="${GODOT:-godot}"
 # the last import left in .godot/, so a class added since then is unknown to them.
 IMPORT_STATE_FILE=.godot/run_tests_import_state.txt
 
-# A line that (partly) declares a class: annotations and class_name/extends at the top, and inner classes,
-# which a class_name script can extend (`extends "res://base.gd".Inner`).
-DECLARATION='^[[:space:]]*(@tool|@abstract|@icon|class_name|extends|class[[:space:]])'
+# A line that (partly) declares a class: script annotations and extends at the top, inner classes (which a
+# class_name script can extend: `extends "res://base.gd".Inner`), and any line with class_name, which may follow
+# an annotation on the same line (`@static_unload class_name Foo`).
+DECLARATION='^[[:space:]]*(@tool|@abstract|@icon|@static_unload|extends|class[[:space:]])|(^|[^[:alnum:]_])class_name([^[:alnum:]_]|$)'
+
+# Adds to `depth` the brackets that line $1 opens minus those it closes, outside strings and comments.
+count_brackets() {
+	local text="$1" char quote="" i
+	for ((i = 0; i < ${#text}; i++)); do
+		char="${text:i:1}"
+		if [ -n "$quote" ]; then
+			if [ "$char" == "\\" ]; then
+				i=$((i + 1)) # skip the escaped character
+			elif [ "$char" == "$quote" ]; then
+				quote=""
+			fi
+		else
+			case "$char" in
+				'"' | "'") quote="$char" ;;
+				'#') break ;;
+				'(' | '[') depth=$((depth + 1)) ;;
+				')' | ']') depth=$((depth - 1)) ;;
+			esac
+		fi
+	done
+}
 
 # Sets IMPORT_SOURCES to what an import depends on:
 # - which files exist. Like Godot, the glob skips hidden files, but it adds the .gdignore markers that hide a
@@ -25,7 +48,7 @@ DECLARATION='^[[:space:]]*(@tool|@abstract|@icon|class_name|extends|class[[:spac
 # Bash older than 4 has no globstar; there it returns 1 and the caller imports every time.
 import_state() {
 	shopt -s globstar nullglob 2>/dev/null || return 1
-	local file line opens closes depth continued generated="" cache=""
+	local file line depth continued generated="" cache=""
 	IMPORT_SOURCES=""
 	for file in ** **/.gdignore; do
 		[ -f "$file" ] || continue
@@ -41,9 +64,7 @@ import_state() {
 			line="${line%$'\r'}"
 			if $continued || [[ "$line" =~ $DECLARATION ]]; then
 				IMPORT_SOURCES+="$file: $line"$'\n'
-				opens="${line//[^(\[]/}"
-				closes="${line//[^)\]]/}"
-				depth=$((depth + ${#opens} - ${#closes}))
+				count_brackets "$line"
 				if [[ "$line" == *\\ ]] || ((depth > 0)); then continued=true; else continued=false; depth=0; fi
 			fi
 		done < "$file"
