@@ -22,9 +22,40 @@ say that it needs a check in the running game. The tests can't see what's drawn 
 
 ## Workflow
 
-- Never commit to `main` directly. Work on a branch (`feat/…`, `fix/…`, `chore/…`) and open a pull request.
-  Codex reviews pull requests automatically. Commits that skip a PR get no review.
-- Keep PRs small and focused on one thing; say in the description what changed and how it was tested.
+Every change, however small, goes through a branch and a pull request. No exceptions.
+
+1. Start from an up-to-date `main` and create a branch named `<type>/<short-description>`,
+   using a type from the list below (e.g. `feat/wind`, `fix/water-drop`, `docs/workflow-rules`).
+2. Commit with Conventional Commits (below). Run the tests before each commit.
+3. Push the branch and open a pull request against `main`. Never commit or push to `main` directly.
+   `main` is protected: it only accepts merges from pull requests.
+4. Copilot and Codex review pull requests. Address their comments with new commits on the same branch.
+5. Don't merge pull requests yourself; the user merges.
+
+Keep PRs small and focused on one thing. The PR title follows the same Conventional Commits format,
+and the description says what changed and how it was tested.
+
+### Conventional Commits
+
+Every commit message follows [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<optional scope>): <description>
+
+<optional body: what and why>
+
+<optional footer(s)>
+```
+
+- Types: `feat` (gameplay or user-facing feature), `fix` (bug fix), `test` (tests only), `refactor`
+  (no behaviour change), `perf`, `docs`, `style` (formatting only), `build` (export, project settings),
+  `ci`, `chore` (tooling, housekeeping).
+- Scope is optional and names the area: `clubs`, `course`, `holes`, `ui`, `tests`, `tools`.
+- Description: imperative mood, lower case, no trailing period, about 72 characters max.
+  E.g. `fix(course): drop ball on last dry tile before water`.
+- Breaking changes (e.g. a hole format change that breaks existing files): add `!` after the type/scope
+  and a `BREAKING CHANGE:` footer.
+- One logical change per commit. Don't mix a refactor with a behaviour change.
 
 ## Layout
 
@@ -104,6 +135,9 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 ### Data and tables
 - A new tile type or club must be added to every table keyed by it (`CHAR_TO_TYPE`, `COLORS`, `NAMES`, `LIE_DISTANCE`, `NAMES`/`RANGE` in `clubs.gd`).
 - Hole edits must follow "Hole format". A new hole file must also be listed in `courses/main_course.tres`.
+
+### Workflow
+- Flag commit messages or a PR title that don't follow Conventional Commits, or a type that doesn't match the change.
 
 ### Tests
 - Logic changes need a test, or an existing test updated to match. Flag tests that were weakened or deleted to make a change pass.
