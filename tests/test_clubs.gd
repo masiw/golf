@@ -26,6 +26,31 @@ func test_every_playable_lie_has_a_usable_club() -> void:
 		assert_true(usable, "no club can be used from " + lie_name)
 
 
+func test_ranges_from_tee_get_shorter_down_the_bag() -> void:
+	var order: Array[Clubs.Id] = [Clubs.Id.DRIVER, Clubs.Id.WOOD, Clubs.Id.IRON, Clubs.Id.WEDGE]
+	for i in order.size() - 1:
+		var longer := Clubs.max_range(order[i], TileKind.Type.TEE)
+		var shorter := Clubs.max_range(order[i + 1], TileKind.Type.TEE)
+		assert_true(longer > shorter, "%s should out-reach %s from the tee" % [
+				Clubs.NAMES[order[i]], Clubs.NAMES[order[i + 1]]])
+
+
+func test_worse_lies_reduce_reach() -> void:
+	for club: Clubs.Id in Clubs.Id.values():
+		if club == Clubs.Id.PUTTER:
+			continue
+		var fairway := Clubs.max_range(club, TileKind.Type.FAIRWAY)
+		var rough := Clubs.max_range(club, TileKind.Type.ROUGH)
+		var deep_rough := Clubs.max_range(club, TileKind.Type.DEEP_ROUGH)
+		assert_true(rough < fairway, Clubs.NAMES[club] + " reaches as far from rough as from fairway")
+		assert_true(deep_rough < rough, Clubs.NAMES[club] + " reaches as far from deep rough as from rough")
+
+
+func test_every_club_usable_from_fringe() -> void:
+	for club: Clubs.Id in Clubs.Id.values():
+		assert_true(Clubs.is_allowed(club, TileKind.Type.FRINGE), Clubs.NAMES[club])
+
+
 func test_putter_only_from_green_and_fringe() -> void:
 	for lie: TileKind.Type in TileKind.Type.values():
 		var expected := lie == TileKind.Type.GREEN or lie == TileKind.Type.FRINGE
@@ -38,7 +63,7 @@ func test_only_putter_on_green() -> void:
 
 
 func test_unplayable_lies_allow_no_club() -> void:
-	for lie in [TileKind.Type.WATER, TileKind.Type.TREES, TileKind.Type.OUT_OF_BOUNDS]:
+	for lie in [TileKind.Type.WATER, TileKind.Type.TREES, TileKind.Type.OUT_OF_BOUNDS, TileKind.Type.HOLE]:
 		for club: Clubs.Id in Clubs.Id.values():
 			assert_false(Clubs.is_allowed(club, lie), "%s from %s" % [Clubs.NAMES[club], TileKind.NAMES[lie]])
 
@@ -62,4 +87,10 @@ func test_suggest_falls_back_to_longest_club() -> void:
 
 func test_harder_lies_swing_faster() -> void:
 	assert_almost(Clubs.swing_speed(TileKind.Type.FAIRWAY), 1.0)
-	assert_true(Clubs.swing_speed(TileKind.Type.DEEP_ROUGH) > 1.0)
+	var hard: Array[TileKind.Type] = [TileKind.Type.ROUGH, TileKind.Type.DEEP_ROUGH, TileKind.Type.BUNKER]
+	for lie: TileKind.Type in TileKind.Type.values():
+		if lie in hard:
+			continue
+		for hard_lie in hard:
+			assert_true(Clubs.swing_speed(hard_lie) > Clubs.swing_speed(lie), "%s should swing faster than %s" % [
+					TileKind.NAMES[hard_lie], TileKind.NAMES[lie]])
