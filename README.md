@@ -7,6 +7,7 @@ lock the direction, then the power. 18 holes with trees, water, bunkers and roug
 
 - Open `project.godot` in Godot 4.7.
 - Tests: set `GODOT` to the Godot console executable, then run `tools/run_tests.sh` (Git Bash on Windows).
-- Architecture, hole format, conventions and review rules: see [AGENTS.md](AGENTS.md).
+- Game rules: specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in [openspec/specs](openspec/specs). Install the CLI with `npm install -g @fission-ai/openspec`.
+- Architecture, workflow, conventions and review rules: see [AGENTS.md](AGENTS.md).
 - Every change goes through a branch and a pull request (Copilot and Codex review them). Commits follow [Conventional Commits](https://www.conventionalcommits.org/); see `AGENTS.md`.
 - Next steps: see [todo.md](todo.md).
