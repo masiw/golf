@@ -15,4 +15,6 @@ if [ ! -f .godot/global_script_class_cache.cfg ]; then
 	fi
 fi
 
-exec "$GODOT" --headless --path . -s res://tests/run_tests.gd -- "$@"
+# --fixed-fps: each frame is 1/60 s of game time without waiting for real time, so tests that wait for
+# tweens run fast and the same every time.
+exec "$GODOT" --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd -- "$@"

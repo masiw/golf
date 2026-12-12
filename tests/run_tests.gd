@@ -1,9 +1,11 @@
 extends SceneTree
 ## Headless test runner. Runs every test_* method of every res://tests/test_*.gd.
 ##
-##   godot --headless --path . -s res://tests/run_tests.gd [-- <filter>]
+##   godot --headless --path . --fixed-fps 60 -s res://tests/run_tests.gd [-- <filter>]
 ##
 ## <filter> keeps only tests whose "file:method" contains it.
+## A test may await (e.g. wait_until() in gd_test.gd) to let frames, tweens and timers run.
+## --fixed-fps makes every frame 1/60 s of game time without waiting for real time, so that's fast.
 ## Any engine or script error logged during a test fails that test, so a
 ## crashing test can't pass silently. Exit code is 0 when everything passes.
 
@@ -71,7 +73,8 @@ func _run() -> void:
 			errors.take()
 			var suite: RefCounted = script.new()
 			suite._tree = self
-			suite.call(test_name)
+			# Returns at once for a plain test; waits until the end for one that awaits.
+			await suite.call(test_name)
 			suite._cleanup()
 			var problems: Array[String] = suite.failures.duplicate()
 			for e in errors.take():
