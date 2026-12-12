@@ -108,6 +108,7 @@ Don't edit them by hand.
 | `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
 | `.github/workflows/tests.yml` | CI: installs Godot on Linux and runs `tools/run_tests.sh` on every push |
+| `SECURITY.md` | How to report a vulnerability (privately, through GitHub), supported versions and scope |
 | `.claude/skills/`, `.agents/skills/` | OpenSpec skills for Claude Code and Codex (generated) |
 
 ## Hole files
@@ -197,6 +198,18 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 - A new or renamed `.gd` file needs its `.gd.uid` file committed with it. Flag `.godot/` contents or build outputs in the diff.
 - Flag hand edits to `project.godot`, `.tscn` or `export_presets.cfg` that break Godot's format, or that change settings the PR doesn't mention (renderer, orientation, stretch, package name, signing).
 - Flag untyped GDScript (missing `:=`, types or return types) in new code.
+
+### Security
+- Flag secrets in the diff: keystores (`*.keystore`, `*.jks`), passwords, API keys or tokens, including in
+  `export_presets.cfg`. Godot keeps export passwords in `.godot/export_credentials.cfg`, which is never committed.
+- CI must keep `permissions: contents: read` unless the PR explains why it needs more. Flag `pull_request_target`,
+  `${{ github.event.* }}` values used directly in `run:` scripts, actions not from `actions/*` that aren't pinned
+  to a full commit SHA, and downloads that skip a checksum check.
+- The game only reads its own bundled files today. Code that reads anything else (save files in `user://`,
+  shared or downloaded holes) must treat it as untrusted: check its size and values before use, and never load it
+  as a Godot resource or scene (`load`, `ResourceLoader`), since those can run scripts. Use plain data such as JSON.
+- Flag new network access (`HTTPRequest`, sockets), new Android permissions, or third-party SDKs (ads, analytics)
+  that no OpenSpec change asks for.
 
 ### Mobile
 - UI must work in 1080×1920 portrait and with touch only (no hover, no keyboard-only input).
