@@ -22,9 +22,9 @@ func test_get_tile_reads_row_then_column() -> void:
 
 func test_outside_grid_is_out_of_bounds() -> void:
 	var hole := _hole(["EF"])
-	assert_false(hole.is_inside(Vector2i(2, 0)))
-	assert_false(hole.is_inside(Vector2i(-1, 0)))
-	assert_eq(hole.get_tile(Vector2i(0, 5)), TileKind.Type.OUT_OF_BOUNDS)
+	for cell in [Vector2i(-1, 0), Vector2i(2, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+		assert_false(hole.is_inside(cell), str(cell))
+		assert_eq(hole.get_tile(cell), TileKind.Type.OUT_OF_BOUNDS, str(cell))
 
 
 func test_find_tile() -> void:
