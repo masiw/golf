@@ -9,24 +9,34 @@ GODOT="${GODOT:-godot}"
 # the last import left in .godot/, so a class added since then is unknown to them.
 IMPORT_STATE_FILE=.godot/run_tests_import_state.txt
 
-# Sets IMPORT_STATE to what an import depends on: which files exist (like Godot, the glob skips hidden ones)
-# and the lines that declare each script's class. Script bodies, scenes and resources are read fresh on every
-# run, so editing them needs no import. Built-ins only: starting a process costs a lot in Git Bash.
+# Sets IMPORT_STATE to what an import depends on and what it produced:
+# - which files exist. Like Godot, the glob skips hidden files, but it adds the .gdignore markers that hide a
+#   folder from Godot.
+# - the lines that declare each script's class, with their backslash continuation lines.
+# - the class cache itself, which the editor or a manual import may have rewritten since (e.g. on another branch).
+# Script bodies, scenes and resources are read fresh on every run, so editing them needs no import.
+# Built-ins only: starting a process costs a lot in Git Bash.
 # Bash older than 4 has no globstar; there it returns 1 and the caller imports every time.
 import_state() {
 	shopt -s globstar nullglob 2>/dev/null || return 1
-	local file line
+	local file line continued cache=""
 	IMPORT_STATE=""
-	for file in **; do
+	for file in ** **/.gdignore; do
 		[ -f "$file" ] || continue
 		IMPORT_STATE+="$file"$'\n'
 		[[ "$file" == *.gd ]] || continue
+		continued=false
 		while IFS= read -r line || [ -n "$line" ]; do
-			if [[ "$line" =~ ^(@tool|@abstract|@icon|class_name|extends) ]]; then
+			line="${line#$'\xEF\xBB\xBF'}" # byte-order mark, which Godot skips
+			line="${line%$'\r'}"
+			if $continued || [[ "$line" =~ ^(@tool|@abstract|@icon|class_name|extends) ]]; then
 				IMPORT_STATE+="$file: $line"$'\n'
+				if [[ "$line" == *\\ ]]; then continued=true; else continued=false; fi
 			fi
 		done < "$file"
 	done
+	IFS= read -r -d '' cache < .godot/global_script_class_cache.cfg || true
+	IMPORT_STATE+="$cache"
 }
 
 import_is_current() {
