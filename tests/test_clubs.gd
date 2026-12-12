@@ -5,8 +5,12 @@ func test_tables_cover_every_club() -> void:
 	var count := Clubs.Id.size()
 	assert_eq(Clubs.NAMES.size(), count, "NAMES")
 	assert_eq(Clubs.RANGE.size(), count, "RANGE")
-	for lie: TileKind.Type in Clubs.LIE_DISTANCE:
-		assert_eq(Clubs.LIE_DISTANCE[lie].size(), count, "LIE_DISTANCE row for %s" % TileKind.NAMES[lie])
+	for lie: TileKind.Type in TileKind.Type.values():
+		if not TileKind.is_playable(lie):
+			continue
+		assert_true(Clubs.LIE_DISTANCE.has(lie), "LIE_DISTANCE row for %s" % TileKind.NAMES[lie])
+		if Clubs.LIE_DISTANCE.has(lie):
+			assert_eq(Clubs.LIE_DISTANCE[lie].size(), count, "LIE_DISTANCE row for %s" % TileKind.NAMES[lie])
 
 
 ## A missing row would silently make max_range() 0 for every club on that lie.
