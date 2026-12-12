@@ -53,9 +53,15 @@ func _run() -> void:
 	for file: String in files:
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
 			continue
+		errors.take()
 		var script: GDScript = load(TEST_DIR + file)
-		if script == null or not script.can_instantiate():
-			failed.append("%s: could not load script" % file)
+		# Errors while loading (parse errors, _static_init) fail the whole suite.
+		var load_errors := errors.take()
+		if script == null or not script.can_instantiate() or not load_errors.is_empty():
+			var problems: Array[String] = ["could not load script"]
+			for e in load_errors:
+				problems.append("error logged: " + e)
+			failed.append("%s\n    %s" % [file, "\n    ".join(problems)])
 			continue
 		for method in script.get_script_method_list():
 			var test_name: String = method.name

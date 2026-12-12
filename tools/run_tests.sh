@@ -7,7 +7,12 @@ GODOT="${GODOT:-godot}"
 
 # A fresh clone has no .godot/ cache, so class_name types aren't registered yet.
 if [ ! -f .godot/global_script_class_cache.cfg ]; then
-	"$GODOT" --headless --path . --import >/dev/null 2>&1 || true
+	echo "No .godot/ cache yet, importing the project first..." >&2
+	"$GODOT" --headless --path . --import
+	if [ ! -f .godot/global_script_class_cache.cfg ]; then
+		echo "Import did not create the class cache; see the output above." >&2
+		exit 1
+	fi
 fi
 
 exec "$GODOT" --headless --path . -s res://tests/run_tests.gd -- "$@"
