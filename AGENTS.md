@@ -134,12 +134,14 @@ to `courses/main_course.tres` (an `ext_resource` entry plus the `holes` array).
 - CI pins the Godot version and its checksum in `.github/workflows/tests.yml`. When the project moves to a new
   Godot version, update both there, from the release's `SHA512-SUMS.txt`.
 - `project.godot` and `.tscn` files are editor-owned. Small, careful text edits are fine, but match Godot's format exactly. Never touch `.godot/`, which is a generated cache.
-- On a fresh clone, `class_name` types only exist after an import. `tools/run_tests.sh` imports first if the cache is missing.
+- `class_name` types, `.gd.uid` files and imported assets only exist after a Godot import. `tools/run_tests.sh`
+  imports first when needed: on a fresh clone, after files (or `.gdignore` markers) were added, removed or
+  renamed, after a script's `class_name`/`extends` line changed, or after something else rewrote the class cache,
+  such as the editor on another branch. That run takes a few seconds longer. Afterwards, commit the new `.gd.uid` files.
+  Changing an asset without renaming it isn't detected; run `"$GODOT" --headless --path . --import` yourself then.
 - Rules live in static functions (`clubs.gd`, `shot_rules.gd`, `swing.gd`, `scoring.gd`) and are tested directly.
   Keep new rule logic there, not in `game.gd`. `tests/test_main_scene.gd` drives the scene only for flow
   (input, state changes, HUD text).
-- After adding or renaming a `class_name`, run `"$GODOT" --headless --path . --import` once. The test script
-  only imports when the cache is missing, so a new class is otherwise unknown and its `.gd.uid` isn't created.
 - In tests, every engine or script error logged during a test fails that test. Don't "fix" a failure by hiding the error.
 
 ## Next steps (`todo.md`)
