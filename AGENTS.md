@@ -31,6 +31,8 @@ Every change, however small, goes through a branch and a pull request. No except
 3. Commit with Conventional Commits (below). Run the tests before each commit.
 4. Push the branch and open a pull request against `main`. Never commit or push to `main` directly.
    `main` is protected: it only accepts merges from pull requests.
+   GitHub Actions runs the tests on every push (`.github/workflows/tests.yml`). A PR can only merge
+   once its `tests` check passes. If it fails, read the run's log (`gh run view --log-failed`) and fix it on the branch.
 5. Copilot and Codex review pull requests. Address their comments with new commits on the same branch.
 6. Don't merge pull requests yourself; the user merges.
 
@@ -105,6 +107,7 @@ Don't edit them by hand.
 | `ui/theme.tres` | Global UI theme (set in project settings) |
 | `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
+| `.github/workflows/tests.yml` | CI: installs Godot on Linux and runs `tools/run_tests.sh` on every push |
 | `.claude/skills/`, `.agents/skills/` | OpenSpec skills for Claude Code and Codex (generated) |
 
 ## Hole files
@@ -128,6 +131,8 @@ to `courses/main_course.tres` (an `ext_resource` entry plus the `holes` array).
 ## Gotchas
 
 - Commit each `*.gd.uid` file with its script. Godot uses them to reference scripts by UID.
+- CI pins the Godot version and its checksum in `.github/workflows/tests.yml`. When the project moves to a new
+  Godot version, update both there, from the release's `SHA512-SUMS.txt`.
 - `project.godot` and `.tscn` files are editor-owned. Small, careful text edits are fine, but match Godot's format exactly. Never touch `.godot/`, which is a generated cache.
 - On a fresh clone, `class_name` types only exist after an import. `tools/run_tests.sh` imports first if the cache is missing.
 - Rules live in static functions (`clubs.gd`, `shot_rules.gd`, `swing.gd`, `scoring.gd`) and are tested directly.
@@ -183,6 +188,8 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 ### Tests
 - Logic changes need a test, or an existing test updated to match. Flag tests that were weakened or deleted to make a change pass.
 - Flag anything that hides logged errors in tests.
+- Flag changes that weaken the CI workflow: skipped or filtered tests, `continue-on-error`, path filters, or a renamed
+  `tests` job (the ruleset requires that name).
 
 ### Godot project hygiene
 - A new or renamed `.gd` file needs its `.gd.uid` file committed with it. Flag `.godot/` contents or build outputs in the diff.

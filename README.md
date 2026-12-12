@@ -1,12 +1,14 @@
 # Golf
 
+[![Tests](https://github.com/masiw/golf/actions/workflows/tests.yml/badge.svg)](https://github.com/masiw/golf/actions/workflows/tests.yml)
+
 A small turn-based golf game for mobile, made with Godot 4.7. Tap a tile to aim, then time your swing:
 lock the direction, then the power. 18 holes with trees, water, bunkers and rough.
 
 ## Development
 
 - Open `project.godot` in Godot 4.7.
-- Tests: set `GODOT` to the Godot console executable, then run `tools/run_tests.sh` (Git Bash on Windows).
+- Tests: set `GODOT` to the Godot console executable, then run `tools/run_tests.sh` (Git Bash on Windows). GitHub Actions runs them on every push, and a pull request can only merge once they pass.
 - Game rules: specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in [openspec/specs](openspec/specs). Install the CLI with `npm install -g @fission-ai/openspec`.
 - Architecture, workflow, conventions and review rules: see [AGENTS.md](AGENTS.md).
 - Every change goes through a branch and a pull request (Copilot and Codex review them). Commits follow [Conventional Commits](https://www.conventionalcommits.org/); see `AGENTS.md`.

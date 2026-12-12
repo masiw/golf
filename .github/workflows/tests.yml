@@ -1,0 +1,35 @@
+# Runs the headless test suite on every push. The `tests` job is the check that pull requests need
+# before they can merge (set in the `main` ruleset on GitHub).
+name: Tests
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Keep in step with the Godot version the project uses. The checksum is the Linux x86_64 zip's line in
+  # the release's SHA512-SUMS.txt.
+  GODOT_VERSION: 4.7.2
+  GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Godot
+        working-directory: ${{ runner.temp }}
+        run: |
+          name="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip"
+          echo "${GODOT_SHA512}  godot.zip" | sha512sum -c -
+          unzip -q godot.zip -d godot
+          echo "GODOT=${RUNNER_TEMP}/godot/${name}" >> "$GITHUB_ENV"
+
+      - name: Run tests
+        run: tools/run_tests.sh
