@@ -28,7 +28,8 @@ func assert_ne(actual: Variant, unexpected: Variant, message := "") -> void:
 
 
 func assert_almost(actual: float, expected: float, epsilon := 0.0001, message := "") -> void:
-	if absf(actual - expected) > epsilon:
+	# Written as "not within" so NaN (where every comparison is false) fails.
+	if not (absf(actual - expected) <= epsilon):
 		_fail("expected %f (±%f), got %f" % [expected, epsilon, actual], message)
 
 

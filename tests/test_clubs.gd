@@ -9,6 +9,19 @@ func test_tables_cover_every_club() -> void:
 		assert_eq(Clubs.LIE_DISTANCE[lie].size(), count, "LIE_DISTANCE row for %s" % TileKind.NAMES[lie])
 
 
+## A missing row would silently make max_range() 0 for every club on that lie.
+func test_every_playable_lie_has_a_usable_club() -> void:
+	for lie: TileKind.Type in TileKind.Type.values():
+		if not TileKind.is_playable(lie):
+			continue
+		var lie_name: String = TileKind.NAMES[lie]
+		assert_true(Clubs.LIE_DISTANCE.has(lie), "LIE_DISTANCE has no row for " + lie_name)
+		var usable := false
+		for club: Clubs.Id in Clubs.Id.values():
+			usable = usable or Clubs.is_allowed(club, lie)
+		assert_true(usable, "no club can be used from " + lie_name)
+
+
 func test_putter_only_from_green_and_fringe() -> void:
 	for lie: TileKind.Type in TileKind.Type.values():
 		var expected := lie == TileKind.Type.GREEN or lie == TileKind.Type.FRINGE
