@@ -2,3 +2,7 @@
 .godot/
 /android/
 /build/
+
+# Per-machine Claude Code settings (e.g. local GODOT path)
+.claude/settings.local.json
+CLAUDE.local.md
