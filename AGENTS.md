@@ -148,13 +148,20 @@ to `courses/main_course.tres` (an `ext_resource` entry plus the `holes` array).
   (input, state changes, HUD text).
 - In tests, every engine or script error logged during a test fails that test. Don't "fix" a failure by hiding the error.
 
-## Next steps (`todo.md`)
+## Planned work (issues and `todo.md`)
 
-Planned work is tracked in `todo.md`. It will later move to GitHub Projects, so don't build process around it.
+The work for 1.0 is broken down in GitHub issues (`gh issue list`), grouped into milestones that follow the brief:
+Foundations, Course tool, Look and sound, Content, Release.
 
-- One line per item, a few words, no explanations: `- [ ] Add CI workflow`.
-- Tick an item (`- [x]`) once its work is done and the tests pass. Remove ticked items when the list gets long.
-- Add an item only when the user asks or agrees. Suggest new ones in chat rather than writing them in.
+- An `epic` issue is a big feature. Its sub-issues are about one pull request each.
+- `spec` marks work that changes rules, so it needs an OpenSpec change first. `question` marks an open decision;
+  only the user decides it, then `docs/vision.md` is updated. `idea` is a raw idea, not planned yet.
+  `area: …` labels name the part of the game.
+- A pull request for an issue says `Closes #N` in its description.
+- Create, close or relabel issues only when the user asks or agrees. Suggest new ones in chat.
+
+`todo.md` is the compressed overview: one line per milestone, a few words, with its epic numbers.
+Tick a line (`- [x]`) when its milestone is done. Don't put brainstorming or a detailed breakdown in it.
 
 ## Writing tests
 
