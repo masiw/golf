@@ -25,15 +25,19 @@ forgiving, and easy to put down after a hole or two and pick up again later.
 ### Content and progression
 
 - **3 courses of 9 holes** (27 holes). Courses get harder in order: more hazards, tighter fairways, longer holes.
-- **Stars:** each hole earns 1 to 3 stars, depending on the score. Enough stars unlock the next course.
-  The first course is open from the start.
+- **Medals per course:** finishing a course earns bronze and unlocks the next course. The first course is
+  open from the start, so nobody gets stuck.
+- **Rivals:** silver and gold go to players who match or beat a rival's score on that course; a tie counts.
+  The rivals are a recurring cast who get better as the courses get harder: one sets the silver score,
+  a stronger one the gold score. Their scores are fixed per course, not played live, so nobody loses to a lucky
+  round.
 - **Personal bests** per hole and per course are the leaderboard. Everything is saved on the device.
 - **Difficulty comes from course design only.** There is one set of rules and no difficulty setting.
 
 ### Screens
 
-A start screen, a course select screen that shows stars, bests and locked courses, the round itself,
-a course result screen, and settings (at least music and sound volume).
+A start screen, a course select screen that shows medals, bests and locked courses, the round itself,
+a course result screen that compares the score with the rivals', and settings (at least music and sound volume).
 
 ### Look and sound
 
@@ -47,6 +51,12 @@ a course result screen, and settings (at least music and sound volume).
 A Godot editor plugin for the developer, not for players. It paints tiles on the grid, sets par, shows the
 hole-format checks live (at least one tee, one cup, size) and saves the hole file. Making a new course should not
 need hand-editing text files. The plugin is never exported with the game.
+
+### AI player for balancing
+
+Another developer tool, never shipped. It plays holes with the game's own rules, many times and at several skill
+levels, to suggest par for each hole and the rivals' silver and gold scores for each course. Playtesting has the
+final say. Players never see the AI, only the numbers it helps choose.
 
 ## Not in 1.0
 
@@ -67,7 +77,9 @@ Notes that follow from the decisions above, for planning. Each becomes its own w
 - **Web builds** use Godot's Compatibility renderer, while Android uses Mobile. The game is 2D, so both should
   look the same, but each release checks both.
 - **Courses of 9 holes** change the scoring rules: today's result screen splits 18 holes into Out and In.
-  Stars, unlocking and saving are new rules as well. Those changes go through OpenSpec.
+  Medals, rivals, unlocking and saving are new rules as well. Those changes go through OpenSpec.
+- **The AI player** can be built on the existing rule functions, which work out a shot without the screen,
+  so it runs headless and can be tested like the rules.
 - **The 18 current holes** become courses 1 and 2, or the basis for them; the tool makes reworking them easy.
 - **Google Play** still needs its Data safety form and a short privacy policy, both saying that no data is collected.
 
@@ -76,5 +88,4 @@ Notes that follow from the decisions above, for planning. Each becomes its own w
 - The game's name.
 - Several local profiles on one device, or one save per device.
 - Whether a player can leave in the middle of a course and carry on later from the same hole.
-- How many strokes earn 1, 2 or 3 stars, and how many stars unlock a course.
 - Whether the game needs a short tutorial, or the first holes teach the controls on their own.
