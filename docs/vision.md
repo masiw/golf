@@ -31,12 +31,16 @@ forgiving, and easy to put down after a hole or two and pick up again later.
   The rivals are a recurring cast who get better as the courses get harder: one sets the silver score,
   a stronger one the gold score. Their scores are fixed per course, not played live, so nobody loses to a lucky
   round.
-- **Personal bests** per hole and per course are the leaderboard. Everything is saved on the device.
+- **Personal bests** per hole and per course are the leaderboard.
+- **One save per device.** Medals, bests, unlocked courses and settings are saved on the device, with no
+  profiles to choose from.
+- **Resume a course:** a player can leave a course at any time, also by closing the app, and later continue
+  where they left off. One course can be in progress at a time.
 - **Difficulty comes from course design only.** There is one set of rules and no difficulty setting.
 
 ### Screens
 
-A start screen, a course select screen that shows medals, bests and locked courses, the round itself,
+A start screen (with Continue when a course is in progress), a course select screen that shows medals, bests and locked courses, the round itself,
 a course result screen that compares the score with the rivals', and settings (at least music and sound volume).
 
 ### Look and sound
@@ -61,6 +65,7 @@ final say. Players never see the AI, only the numbers it helps choose.
 ## Not in 1.0
 
 - Accounts, online profiles, global leaderboards, cloud saves, multiplayer, or any server.
+- Several local profiles on one device.
 - iOS and downloadable desktop builds.
 - Ads, purchases, analytics.
 - Difficulty settings or aim assists.
@@ -86,6 +91,4 @@ Notes that follow from the decisions above, for planning. Each becomes its own w
 ## Open questions
 
 - The game's name.
-- Several local profiles on one device, or one save per device.
-- Whether a player can leave in the middle of a course and carry on later from the same hole.
 - Whether the game needs a short tutorial, or the first holes teach the controls on their own.
