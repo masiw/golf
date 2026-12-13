@@ -45,7 +45,7 @@ a course result screen, and settings (at least music and sound volume).
 ### Course design tool
 
 A Godot editor plugin for the developer, not for players. It paints tiles on the grid, sets par, shows the
-hole-format checks live (one tee, one cup, size) and saves the hole file. Making a new course should not
+hole-format checks live (at least one tee, one cup, size) and saves the hole file. Making a new course should not
 need hand-editing text files. The plugin is never exported with the game.
 
 ## Not in 1.0
