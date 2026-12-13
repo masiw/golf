@@ -4,6 +4,8 @@ A small turn-based golf game for mobile (portrait), built with **Godot 4.7** and
 Holes are tile grids. The player taps a target tile, then does a two-step swing:
 first lock the direction (a sweeping beam), then the power (a moving bar).
 It started as a POC; the goal is now a shippable game. Prefer changes that keep it simple and robust.
+What 1.0 includes (platforms, content, progression, look) and what it leaves out is decided in `docs/vision.md`.
+Check new features against it, and say so when a request goes beyond it.
 The game's rules are specified in `openspec/specs/` (see "Specs (OpenSpec)" below).
 
 These instructions are shared by every coding agent (Claude Code reads them via `CLAUDE.md`, Codex reads this file).
@@ -108,6 +110,7 @@ Don't edit them by hand.
 | `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
 | `.github/workflows/tests.yml` | CI: installs Godot on Linux and runs `tools/run_tests.sh` on every push |
+| `docs/vision.md` | Game brief: audience, 1.0 scope, what is left out, open questions |
 | `SECURITY.md` | How to report a vulnerability (privately, through GitHub), supported versions and scope |
 | `.claude/skills/`, `.agents/skills/` | OpenSpec skills for Claude Code and Codex (generated) |
 

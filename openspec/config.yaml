@@ -7,6 +7,8 @@ context: |
   and are not repeated in specs. Specs state only the relationships between them that must hold.
   Feel, visuals and balance tuning are not specified; they are checked by playing the game.
   Verification is the headless test suite (tools/run_tests.sh). Anything drawn on screen needs a manual check.
+  The 1.0 scope (platforms, courses, progression, what is left out) is in docs/vision.md. Proposals must fit it,
+  or say which decision there they change.
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
