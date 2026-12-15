@@ -6,6 +6,9 @@ first lock the direction (a sweeping beam), then the power (a moving bar).
 It started as a POC; the goal is now a shippable game. Prefer changes that keep it simple and robust.
 What 1.0 includes (platforms, content, progression, look) and what it leaves out is decided in `docs/vision.md`.
 Check new features against it, and say so when a request goes beyond it.
+Only the user decides and edits `docs/vision.md`. Agents never change it, not even in an OpenSpec change or a docs PR.
+When a request, proposal or spec change conflicts with it, stop and ask the user: they either change the plan
+(the OpenSpec change or the request) to fit the vision, or change `docs/vision.md` themselves first.
 The game's rules are specified in `openspec/specs/` (see "Specs (OpenSpec)" below).
 
 These instructions are shared by every coding agent (Claude Code reads them via `CLAUDE.md`, Codex reads this file).
@@ -106,9 +109,9 @@ makes wrong or incomplete, so that `main` never has docs that describe the game 
 - `README.md`: the game's description (how to play, what's in it) and the development setup.
 - `todo.md`: tick a milestone line (`- [x]`) when the change finishes its last open work, and fix its wording or
   epic numbers if the change alters them.
-- `docs/`: everything in it. `docs/vision.md` describes 1.0, so a change that delivers something it lists may need
-  no edit there, but one that alters a decision in it does. Only the user decides such a change: ask before
-  proposing it, and say so in the proposal.
+- `docs/`: everything in it, except `docs/vision.md`. Never edit the vision. If the change conflicts with it,
+  stop before proposing or implementing that part and ask the user, who decides whether the change or the vision
+  gives way (see the top of this file).
 - `AGENTS.md`: the layout table, commands, conventions, gotchas and review rules, when the change adds,
   moves or renames files or changes how the project works. Shared agent instructions go here, not in `CLAUDE.md`.
 
@@ -186,7 +189,7 @@ Foundations, Course tool, Look and sound, Content, Release.
 
 - An `epic` issue is a big feature. Its sub-issues are about one pull request each.
 - `spec` marks work that changes rules, so it needs an OpenSpec change first. `question` marks an open decision;
-  only the user decides it, then `docs/vision.md` is updated. `idea` is a raw idea, not planned yet.
+  only the user decides it, then updates `docs/vision.md` themselves. `idea` is a raw idea, not planned yet.
   `area: …` labels name the part of the game.
 - A pull request for an issue says `Closes #N` in its description.
 - Create, close or relabel issues only when the user asks or agrees. Suggest new ones in chat.
@@ -234,7 +237,7 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 - A PR that changes rules, flow, files or setup must update the docs that describe them: `README.md`, `todo.md`,
   `docs/` and `AGENTS.md`. Flag docs the PR leaves out of date, and a ticked `todo.md` line whose milestone
   still has open work.
-- Flag edits to a decision in `docs/vision.md` that the PR doesn't say the user made.
+- Flag any edit to `docs/vision.md` that the user didn't make themselves, and changes that contradict it.
 
 ### Tests
 - Logic changes need a test, or an existing test updated to match. Flag tests that were weakened or deleted to make a change pass.

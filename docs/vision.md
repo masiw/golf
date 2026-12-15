@@ -1,8 +1,7 @@
 # Game brief
 
 What the game is, who it is for, and what version 1.0 includes. Features are checked against this page.
-It changes rarely, and only when the user decides. Update it in the PR that carries the decision out
-(for example the OpenSpec change it leads to), or in its own PR if nothing else changes.
+It changes rarely; when a decision here changes, update this page in its own PR.
 
 ## The game
 
