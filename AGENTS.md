@@ -6,6 +6,9 @@ first lock the direction (a sweeping beam), then the power (a moving bar).
 It started as a POC; the goal is now a shippable game. Prefer changes that keep it simple and robust.
 What 1.0 includes (platforms, content, progression, look) and what it leaves out is decided in `docs/vision.md`.
 Check new features against it, and say so when a request goes beyond it.
+Only the user decides and edits `docs/vision.md`. Agents never change it, not even in an OpenSpec change or a docs PR.
+When a request, proposal or spec change conflicts with it, stop and ask the user: they either change the plan
+(the OpenSpec change or the request) to fit the vision, or change `docs/vision.md` themselves first.
 The game's rules are specified in `openspec/specs/` (see "Specs (OpenSpec)" below).
 
 These instructions are shared by every coding agent (Claude Code reads them via `CLAUDE.md`, Codex reads this file).
@@ -80,12 +83,15 @@ An OpenSpec change is one branch and one PR, in this order:
 1. `/openspec-propose <idea>` (Codex: `$openspec-propose`) writes `openspec/changes/<name>/`:
    proposal, spec deltas, design (if needed) and tasks. Commit it as `docs(spec): propose <name>`,
    push and open the PR as a draft. Stop and wait until the user approves the proposal.
+   The tasks include updating the documentation the change affects (see "Documentation in an OpenSpec change" below).
 2. `/openspec-apply-change` implements the tasks. Commit as usual (`feat: …`, `test: …`).
    Every added or modified scenario gets a test, unless the scenario says it needs a manual check.
+   Update the documentation in the same PR, with `docs: …` commits.
    Copilot and Codex review the code while the change is still in `openspec/changes/<name>/`.
    Address their comments with new commits; corrections to the proposal, design or tasks go in that folder.
 3. Archive when the user says the review is done and the PR is otherwise ready to merge, not straight
-   after implementing. `/openspec-archive-change` merges the deltas into `openspec/specs/` and moves the
+   after implementing. Before archiving, check the documentation once more against what the PR now does.
+   `/openspec-archive-change` merges the deltas into `openspec/specs/` and moves the
    change to `openspec/changes/archive/`. Commit as `docs(spec): archive <name>`.
    A PR merges as a whole, so the archive only has to be in it when it merges; then the specs on `main`
    always match the code on `main`.
@@ -94,6 +100,23 @@ An OpenSpec change is one branch and one PR, in this order:
    matches them, tests, docs, the archived change's own documents) is a normal commit. A fix that makes
    a spec scenario wrong also corrects that scenario in `openspec/specs/`, in the same commit.
    A new or changed rule that the archived change did not plan is a new OpenSpec change, in its own PR.
+
+#### Documentation in an OpenSpec change
+
+An OpenSpec change is not done until the documentation matches it. Its PR updates every file that the change
+makes wrong or incomplete, so that `main` never has docs that describe the game as it was:
+
+- `README.md`: the game's description (how to play, what's in it) and the development setup.
+- `todo.md`: tick a milestone line (`- [x]`) when the change finishes its last open work, and fix its wording or
+  epic numbers if the change alters them.
+- `docs/`: everything in it, except `docs/vision.md`. Never edit the vision. If the change conflicts with it,
+  stop before proposing or implementing that part and ask the user, who decides whether the change or the vision
+  gives way (see the top of this file).
+- `AGENTS.md`: the layout table, commands, conventions, gotchas and review rules, when the change adds,
+  moves or renames files or changes how the project works. Shared agent instructions go here, not in `CLAUDE.md`.
+
+If none of them needs a change, say so in the PR description. The same applies to plain PRs, but an OpenSpec
+change is where it is most often missed, because the rules move and the docs that describe them do not.
 
 `/openspec-explore` is for thinking an idea through before proposing. Run `openspec validate --all --strict`
 after editing specs (without `--all` it validates nothing outside an interactive terminal).
@@ -166,7 +189,7 @@ Foundations, Course tool, Look and sound, Content, Release.
 
 - An `epic` issue is a big feature. Its sub-issues are about one pull request each.
 - `spec` marks work that changes rules, so it needs an OpenSpec change first. `question` marks an open decision;
-  only the user decides it, then `docs/vision.md` is updated. `idea` is a raw idea, not planned yet.
+  only the user decides it, then updates `docs/vision.md` themselves. `idea` is a raw idea, not planned yet.
   `area: …` labels name the part of the game.
 - A pull request for an issue says `Closes #N` in its description.
 - Create, close or relabel issues only when the user asks or agrees. Suggest new ones in chat.
@@ -209,6 +232,12 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 - Spec deltas must match what the code does. Flag scenarios that are vague, untestable or contradict another spec.
 - Every added or modified scenario needs a test, unless it says it needs a manual check.
 - Specs state behaviour, not implementation: flag class or function names and exact balance values in specs.
+
+### Documentation
+- A PR that changes rules, flow, files or setup must update the docs that describe them: `README.md`, `todo.md`,
+  `docs/` and `AGENTS.md`. Flag docs the PR leaves out of date, and a ticked `todo.md` line whose milestone
+  still has open work.
+- Flag any edit to `docs/vision.md` that the user didn't make themselves, and changes that contradict it.
 
 ### Tests
 - Logic changes need a test, or an existing test updated to match. Flag tests that were weakened or deleted to make a change pass.

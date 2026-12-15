@@ -7,8 +7,11 @@ context: |
   and are not repeated in specs. Specs state only the relationships between them that must hold.
   Feel, visuals and balance tuning are not specified; they are checked by playing the game.
   Verification is the headless test suite (tools/run_tests.sh). Anything drawn on screen needs a manual check.
-  The 1.0 scope (platforms, courses, progression, what is left out) is in docs/vision.md. Proposals must fit it,
-  or say which decision there they change.
+  The 1.0 scope (platforms, courses, progression, what is left out) is in docs/vision.md. Proposals must fit it.
+  Only the user decides and edits docs/vision.md: never change it. If a change conflicts with it, stop and ask
+  the user, who either changes the proposal or edits the vision themselves first.
+  A change also updates the documentation it makes out of date, in the same PR: README.md, todo.md, everything
+  in docs/ except docs/vision.md, and AGENTS.md (layout table, commands, conventions, review rules).
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
@@ -22,11 +25,43 @@ context: |
 rules:
   proposal:
     - State what is out of scope.
+    - Name the documentation the change affects (README.md, todo.md, docs/, AGENTS.md), or say that none is affected.
+    - Confirm the change fits docs/vision.md. If it does not, stop and ask the user instead of writing the proposal.
   specs:
     - Every scenario must be checkable by a test in tests/, or say that it needs a manual check in the game.
   tasks:
     - Include tasks to add or update tests for every added or modified scenario.
+    - Include a task to update README.md, todo.md, docs/ (except docs/vision.md) and AGENTS.md wherever the change makes them out of date, naming each file to change.
     - Finish with running tools/run_tests.sh, plus a manual check in the game if anything visible changed.
+
+# Lifecycle actions are steps the apply and archive skills must carry out, unlike operations guidance,
+# which they treat as optional advice. The tasks rule above also makes the doc update a tracked task.
+lifecycle:
+  actions:
+    protect-vision:
+      title: Leave docs/vision.md to the user
+      instructions: >-
+        Never edit docs/vision.md. If the change, or anything still to do in it, conflicts with docs/vision.md,
+        stop and ask the user whether to change the plan or to edit the vision themselves. Do not continue until they answer.
+    check-docs:
+      title: Check the documentation
+      instructions: >-
+        Compare README.md, todo.md, every file in docs/ except docs/vision.md, and AGENTS.md with the change as built.
+        List each file and whether it is up to date. If one is out of date, stop: do not archive, and do not report the
+        change as complete. Fix it (or ask the user), commit it, then run this check again.
+  triggers:
+    - on: change.apply.before
+      action: protect-vision
+      mode: auto
+    - on: change.apply.completed
+      action: check-docs
+      mode: auto
+    - on: change.archive.before
+      action: protect-vision
+      mode: auto
+    - on: change.archive.before
+      action: check-docs
+      mode: auto
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
