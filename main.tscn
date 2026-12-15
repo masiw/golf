@@ -1,17 +1,17 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://78xhnqmsjg65"]
 
-[ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
-[ext_resource type="Script" path="res://scripts/course_view.gd" id="2_course"]
+[ext_resource type="Script" uid="uid://bu8op6w40ox6w" path="res://scripts/game.gd" id="1_game"]
+[ext_resource type="Script" uid="uid://bf4sdpl3idsyw" path="res://scripts/course_view.gd" id="2_course"]
 
-[node name="Main" type="Node"]
+[node name="Main" type="Node" unique_id=1352016964]
 script = ExtResource("1_game")
 
-[node name="CourseView" type="Node2D" parent="."]
+[node name="CourseView" type="Node2D" parent="." unique_id=15825695]
 script = ExtResource("2_course")
 
-[node name="UI" type="CanvasLayer" parent="."]
+[node name="UI" type="CanvasLayer" parent="." unique_id=2066803480]
 
-[node name="HUD" type="Control" parent="UI"]
+[node name="HUD" type="Control" parent="UI" unique_id=984973891]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,7 +20,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TopBar" type="VBoxContainer" parent="UI/HUD"]
+[node name="TopBar" type="VBoxContainer" parent="UI/HUD" unique_id=648560550]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -31,21 +31,21 @@ offset_bottom = 220.0
 grow_horizontal = 2
 mouse_filter = 2
 
-[node name="InfoLabel" type="Label" parent="UI/HUD/TopBar"]
+[node name="InfoLabel" type="Label" parent="UI/HUD/TopBar" unique_id=483332562]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 40
 text = "Hole 1"
 horizontal_alignment = 1
 
-[node name="LieLabel" type="Label" parent="UI/HUD/TopBar"]
+[node name="LieLabel" type="Label" parent="UI/HUD/TopBar" unique_id=1224194373]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.9, 0.85, 1)
 text = "Lie"
 horizontal_alignment = 1
 
-[node name="BottomBar" type="VBoxContainer" parent="UI/HUD"]
+[node name="BottomBar" type="VBoxContainer" parent="UI/HUD" unique_id=763642087]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -60,7 +60,7 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="MessageLabel" type="Label" parent="UI/HUD/BottomBar"]
+[node name="MessageLabel" type="Label" parent="UI/HUD/BottomBar" unique_id=1101741314]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
@@ -69,14 +69,14 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="ClubRow" type="HBoxContainer" parent="UI/HUD/BottomBar"]
+[node name="ClubRow" type="HBoxContainer" parent="UI/HUD/BottomBar" unique_id=1705446170]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="SwingButton" type="Button" parent="UI/HUD/BottomBar"]
+[node name="SwingButton" type="Button" parent="UI/HUD/BottomBar" unique_id=1650114641]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
@@ -84,7 +84,7 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 56
 text = "Swing"
 
-[node name="ResultPanel" type="PanelContainer" parent="UI/HUD"]
+[node name="ResultPanel" type="PanelContainer" parent="UI/HUD" unique_id=1065442429]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -100,18 +100,18 @@ offset_bottom = 260.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Margin" type="MarginContainer" parent="UI/HUD/ResultPanel"]
+[node name="Margin" type="MarginContainer" parent="UI/HUD/ResultPanel" unique_id=69280421]
 layout_mode = 2
 theme_override_constants/margin_left = 40
 theme_override_constants/margin_top = 40
 theme_override_constants/margin_right = 40
 theme_override_constants/margin_bottom = 40
 
-[node name="VBox" type="VBoxContainer" parent="UI/HUD/ResultPanel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="UI/HUD/ResultPanel/Margin" unique_id=1299864061]
 layout_mode = 2
 theme_override_constants/separation = 30
 
-[node name="ResultLabel" type="Label" parent="UI/HUD/ResultPanel/Margin/VBox"]
+[node name="ResultLabel" type="Label" parent="UI/HUD/ResultPanel/Margin/VBox" unique_id=607940873]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
@@ -121,7 +121,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="PlayAgainButton" type="Button" parent="UI/HUD/ResultPanel/Margin/VBox"]
+[node name="PlayAgainButton" type="Button" parent="UI/HUD/ResultPanel/Margin/VBox" unique_id=783629909]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 130)
 layout_mode = 2
