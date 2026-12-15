@@ -13,8 +13,8 @@
 
 ## 3. Documentation
 
-- [ ] 3.1 Update `AGENTS.md`, "Hole files": replace "Existing holes are 12 wide × 18 tall" with the new sizes, and say that the grid edge is the course boundary, so holes need no border of `X` tiles
-- [ ] 3.2 Confirm that `README.md`, `todo.md` and `docs/` (not `docs/vision.md`) say nothing about the border or hole sizes, and note in the PR description that they need no change
+- [x] 3.1 Update `AGENTS.md`, "Hole files": replace "Existing holes are 12 wide × 18 tall" with the new sizes, and say that the grid edge is the course boundary, so holes need no border of `X` tiles
+- [x] 3.2 Confirm that `README.md`, `todo.md` and `docs/` (not `docs/vision.md`) say nothing about the border or hole sizes, and note in the PR description that they need no change
 
 ## 4. Final check
 
