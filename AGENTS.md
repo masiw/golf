@@ -80,12 +80,15 @@ An OpenSpec change is one branch and one PR, in this order:
 1. `/openspec-propose <idea>` (Codex: `$openspec-propose`) writes `openspec/changes/<name>/`:
    proposal, spec deltas, design (if needed) and tasks. Commit it as `docs(spec): propose <name>`,
    push and open the PR as a draft. Stop and wait until the user approves the proposal.
+   The tasks include updating the documentation the change affects (see "Documentation in an OpenSpec change" below).
 2. `/openspec-apply-change` implements the tasks. Commit as usual (`feat: …`, `test: …`).
    Every added or modified scenario gets a test, unless the scenario says it needs a manual check.
+   Update the documentation in the same PR, with `docs: …` commits.
    Copilot and Codex review the code while the change is still in `openspec/changes/<name>/`.
    Address their comments with new commits; corrections to the proposal, design or tasks go in that folder.
 3. Archive when the user says the review is done and the PR is otherwise ready to merge, not straight
-   after implementing. `/openspec-archive-change` merges the deltas into `openspec/specs/` and moves the
+   after implementing. Before archiving, check the documentation once more against what the PR now does.
+   `/openspec-archive-change` merges the deltas into `openspec/specs/` and moves the
    change to `openspec/changes/archive/`. Commit as `docs(spec): archive <name>`.
    A PR merges as a whole, so the archive only has to be in it when it merges; then the specs on `main`
    always match the code on `main`.
@@ -94,6 +97,23 @@ An OpenSpec change is one branch and one PR, in this order:
    matches them, tests, docs, the archived change's own documents) is a normal commit. A fix that makes
    a spec scenario wrong also corrects that scenario in `openspec/specs/`, in the same commit.
    A new or changed rule that the archived change did not plan is a new OpenSpec change, in its own PR.
+
+#### Documentation in an OpenSpec change
+
+An OpenSpec change is not done until the documentation matches it. Its PR updates every file that the change
+makes wrong or incomplete, so that `main` never has docs that describe the game as it was:
+
+- `README.md`: the game's description (how to play, what's in it) and the development setup.
+- `todo.md`: tick a milestone line (`- [x]`) when the change finishes its last open work, and fix its wording or
+  epic numbers if the change alters them.
+- `docs/`: everything in it. `docs/vision.md` describes 1.0, so a change that delivers something it lists may need
+  no edit there, but one that alters a decision in it does. Only the user decides such a change: ask before
+  proposing it, and say so in the proposal.
+- `AGENTS.md`: the layout table, commands, conventions, gotchas and review rules, when the change adds,
+  moves or renames files or changes how the project works. Shared agent instructions go here, not in `CLAUDE.md`.
+
+If none of them needs a change, say so in the PR description. The same applies to plain PRs, but an OpenSpec
+change is where it is most often missed, because the rules move and the docs that describe them do not.
 
 `/openspec-explore` is for thinking an idea through before proposing. Run `openspec validate --all --strict`
 after editing specs (without `--all` it validates nothing outside an interactive terminal).
@@ -209,6 +229,12 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 - Spec deltas must match what the code does. Flag scenarios that are vague, untestable or contradict another spec.
 - Every added or modified scenario needs a test, unless it says it needs a manual check.
 - Specs state behaviour, not implementation: flag class or function names and exact balance values in specs.
+
+### Documentation
+- A PR that changes rules, flow, files or setup must update the docs that describe them: `README.md`, `todo.md`,
+  `docs/` and `AGENTS.md`. Flag docs the PR leaves out of date, and a ticked `todo.md` line whose milestone
+  still has open work.
+- Flag edits to a decision in `docs/vision.md` that the PR doesn't say the user made.
 
 ### Tests
 - Logic changes need a test, or an existing test updated to match. Flag tests that were weakened or deleted to make a change pass.
