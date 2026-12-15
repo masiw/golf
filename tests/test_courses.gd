@@ -5,7 +5,7 @@ extends "res://tests/gd_test.gd"
 
 const COURSE_DIR := "res://courses/"
 const COURSE_LIST := "res://courses/course_list.tres"
-## A minimal hole that meets every rule in openspec/specs/hole-format.
+## A small hole that meets every rule in openspec/specs/hole-format. Its X frame is optional.
 const VALID_ROWS: Array[String] = ["XXXXX", "XGHGX", "XFFFX", "XEFFX", "XXXXX"]
 
 
@@ -79,6 +79,13 @@ func test_valid_hole_has_no_problems() -> void:
 	assert_true(problems.is_empty(), ", ".join(problems))
 
 
+func test_playable_tiles_on_the_edge_are_valid() -> void:
+	# The grid edge is the course boundary: tee, fairway, green and cup may sit on it, with no X anywhere.
+	# The cup in the corner also makes the green check read cells outside the grid.
+	var problems := _problems(_hole(["HGF", "GFF", "FFE"]))
+	assert_true(problems.is_empty(), ", ".join(problems))
+
+
 func test_broken_holes_are_reported() -> void:
 	# [rows, par, text the reported problem must contain]
 	var cases := [
@@ -86,7 +93,6 @@ func test_broken_holes_are_reported() -> void:
 		# A short row above the cup must not make the cup lookup read past the row.
 		[["XXXXX", "XFFX", "XGHGX", "XEFFX", "XXXXX"], 4, "wide, expected"],
 		[["XXXXX", "XGHGX", "XFQFX", "XEFFX", "XXXXX"], 4, "unknown character 'Q'"],
-		[["XXXXX", "XGHGX", "FFFFX", "XEFFX", "XXXXX"], 4, "border tile at (0, 2)"],
 		[["XXXXX", "XGHGX", "XFFFX", "XFFFX", "XXXXX"], 4, "no tee"],
 		[["XXXXX", "XGGGX", "XFFFX", "XEFFX", "XXXXX"], 4, "0 cups"],
 		[["XXXXX", "XHGHX", "XFFFX", "XEFFX", "XXXXX"], 4, "2 cups"],
@@ -132,9 +138,6 @@ func _problems(hole: HoleData) -> Array[String]:
 			if not TileKind.CHAR_TO_TYPE.has(c):
 				problems.append("unknown character '%s' at (%d, %d)" % [c, x, y])
 			counts[c] = counts.get(c, 0) + 1
-			var on_edge := x == 0 or y == 0 or x == row.length() - 1 or y == hole.height() - 1
-			if on_edge and c != "X":
-				problems.append("border tile at (%d, %d) is '%s', expected 'X'" % [x, y, c])
 	if counts.get("E", 0) == 0:
 		problems.append("no tee (E)")
 	var cups: int = counts.get("H", 0)

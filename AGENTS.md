@@ -157,7 +157,8 @@ Don't edit them by hand.
 
 The rules for holes are in `openspec/specs/hole-format/spec.md` and are checked by `tests/test_courses.gd`.
 In code, `HoleData.rows` is a `PackedStringArray`, one string per row, top to bottom: `rows[y][x]`,
-with characters mapped by `TileKind.CHAR_TO_TYPE`. Existing holes are 12 wide × 18 tall.
+with characters mapped by `TileKind.CHAR_TO_TYPE`. Existing holes are 10 wide and 12, 16 or 22 tall.
+The grid edge is the course boundary, so holes need no border of `X` tiles; `X` may still be used anywhere in a hole.
 Hole `.tres` files are plain text and may be edited by hand. To add a hole, create the file and add it
 to its course, `courses/course_NN.tres` (an `ext_resource` entry plus the `holes` array).
 To add a course, create its file the same way and add it to `courses/course_list.tres` (an `ext_resource`
