@@ -47,12 +47,15 @@ func test_no_course_is_left_out_of_the_list() -> void:
 
 func test_course_left_out_of_the_list_is_named() -> void:
 	var shipped := _list()
-	assert_true(shipped.courses.size() >= 2, "this test needs two shipped courses")
+	if shipped.courses.is_empty() or shipped.courses[0] == null:
+		fail("needs a first course in " + COURSE_LIST)
+		return
+	var first := shipped.courses[0]
+	var file := first.resource_path.get_file()
 	var partial := CourseList.new()
-	partial.courses.append(shipped.courses[0])
-	var missing := _left_out(partial)
-	assert_true(missing.has(shipped.courses[1].resource_path.get_file()), "got %s" % [missing])
-	assert_false(missing.has(shipped.courses[0].resource_path.get_file()), "listed course reported")
+	assert_true(_left_out(partial).has(file), "%s not reported when left out" % file)
+	partial.courses.append(first)
+	assert_false(_left_out(partial).has(file), "%s reported although listed" % file)
 
 
 ## File names of the courses in res://courses/ that `list` does not contain.
