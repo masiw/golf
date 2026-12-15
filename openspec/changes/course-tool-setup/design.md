@@ -75,7 +75,13 @@ allows:
   start running in the editor.
 
 **The plugin does nothing at load beyond building its UI.**
-- `_enter_tree` creates the view and adds it to the main screen. `_exit_tree` frees it.
+- `_enter_tree` creates the view, hides it, and adds it as a child of
+  `EditorInterface.get_editor_main_screen()`. Godot's `EditorPlugin` has no add or remove call for the main
+  screen (there are only ones for containers, docks and the bottom panel), and its guide to main-screen plugins
+  uses `add_child` like this. `_make_visible` shows and hides the view as the tab is chosen.
+- `_exit_tree`, which runs when the plugin is disabled or reloaded, takes the view out of the main screen
+  (`queue_free()` removes it from its parent) and clears the plugin's reference to it. The view disconnects from
+  the shown hole when it leaves the tree, so a hole that outlives the plugin doesn't keep calling into a freed view.
 - No file access, no saving, no playing and no quitting at load. The headless import in CI loads the plugin too, and
   it must pass there unchanged.
 
