@@ -24,7 +24,8 @@ forgiving, and easy to put down after a hole or two and pick up again later.
 
 ### Content and progression
 
-- **3 courses of 9 holes** (27 holes). Courses get harder in order: more hazards, tighter fairways, longer holes.
+- **3 courses of 18 holes** (54 holes), like a real round of golf, with a front nine (Out) and a back nine (In).
+  Courses get harder in order: more hazards, tighter fairways, longer holes.
 - **Medals per course:** finishing a course earns bronze and unlocks the next course. The first course is
   open from the start, so nobody gets stuck.
 - **Rivals:** silver and gold go to players who match or beat a rival's score on that course; a tie counts.
