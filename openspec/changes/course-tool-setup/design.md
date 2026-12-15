@@ -62,8 +62,8 @@ allows:
 **`HoleData` reports its changes with `emit_changed()`.**
 - `hole_name`, `par` and `rows` get setters that call `emit_changed()`. The view connects to the shown hole's
   `changed` signal and redraws.
-- Resources don't emit `changed` for script properties on their own, and the inspector and a file reload both go
-  through these setters. Par isn't shown yet, but #26 will show and edit it, so its setter comes now with the others.
+- Resources don't emit `changed` for script properties on their own, and the inspector sets properties through these
+  setters. A file reload is expected to as well; that is checked by hand (see Risks / Trade-offs). Par isn't shown yet, but #26 will show and edit it, so its setter comes now with the others.
 - Alternative considered: listening to the editor's inspector and file system signals in the plugin. That only
   works inside the editor, can't be tested, and misses changes made by other editor code.
 - When another hole is shown, the view disconnects from the previous one.
@@ -99,6 +99,10 @@ allows:
 - [Selecting a hole file may not switch to the Course tab on its own; Godot decides that for main-screen plugins]
   → The spec only asks that the tab shows the hole. Whether the tab comes to the front by itself is checked by hand
   and noted in the PR. It doesn't change the spec.
+- [A reload may replace the hole object instead of updating it in place, so the view would keep listening to a
+  stale copy] → Task 4.3 checks the reload path by hand. If the view doesn't follow, the plugin also listens to the
+  editor's `EditorFileSystem.resources_reloaded` signal and shows the reloaded hole again. That stays a plugin-side
+  fix and doesn't change the spec.
 - [A plugin error during the headless import would break CI for every PR] → `_enter_tree` stays minimal. After enabling
   the plugin, run `"$GODOT" --headless --path . --import` locally before pushing; CI repeats it on every push.
 - [`emit_changed()` in the setters also runs while the game loads holes] → Nothing listens to it in the game, so it

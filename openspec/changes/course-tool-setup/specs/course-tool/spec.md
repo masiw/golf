@@ -53,6 +53,13 @@ reloaded, the course tool SHALL show the hole as it is now, without the hole bei
 - **WHEN** the hole's name or rows change
 - **THEN** the course tool shows the new name, size and tiles
 
+#### Scenario: Hole changed in the editor
+- **GIVEN** the course tool shows a hole
+- **WHEN** the hole's name is changed in the inspector, or its file is changed outside the editor and the editor
+  reloads it
+- **THEN** the course tool shows the hole as it is now, without the hole being selected again
+- **AND** this needs a manual check in the editor
+
 ### Requirement: Broken holes can be shown
 The course tool SHALL show a hole that breaks the hole format as far as it can, without logging errors, so it can be
 found and fixed. It does not report what is wrong; that is a later change.
