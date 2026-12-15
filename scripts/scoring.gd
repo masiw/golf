@@ -55,3 +55,8 @@ static func front_nine(scores: Array[int]) -> int:
 	for i in mini(FRONT_NINE, scores.size()):
 		sum += scores[i]
 	return sum
+
+
+## Whether the final score splits a course of `hole_count` holes into Out and In: only above nine holes.
+static func shows_out_in(hole_count: int) -> bool:
+	return hole_count > FRONT_NINE
