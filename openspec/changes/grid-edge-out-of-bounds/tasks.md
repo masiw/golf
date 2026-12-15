@@ -2,9 +2,9 @@
 
 ## 1. Hole check without the border rule
 
-- [ ] 1.1 In `tests/test_courses.gd`, remove the border check from `_problems()` and the "border tile" case from `test_broken_holes_are_reported` (scenario "Broken hole"); verify with `tools/run_tests.sh courses`
-- [ ] 1.2 Add a test that a hole with tee, fairway, green and cup tiles on its edge and no `X` tile anywhere has no problems (scenario "Playable tiles on the edge"); verify it passes with `tools/run_tests.sh courses`
-- [ ] 1.3 Check that `test_valid_hole_has_no_problems` still covers scenario "Valid hole" and the cup tests still cover "Cup only diagonally next to green"; update the comment on `VALID_ROWS` if it no longer describes the rules
+- [x] 1.1 In `tests/test_courses.gd`, remove the border check from `_problems()` and the "border tile" case from `test_broken_holes_are_reported` (scenario "Broken hole"); verify with `tools/run_tests.sh courses`
+- [x] 1.2 Add a test that a hole with tee, fairway, green and cup tiles on its edge and no `X` tile anywhere has no problems (scenario "Playable tiles on the edge"); verify it passes with `tools/run_tests.sh courses`
+- [x] 1.3 Check that `test_valid_hole_has_no_problems` still covers scenario "Valid hole" and the cup tests still cover "Cup only diagonally next to green"; update the comment on `VALID_ROWS` if it no longer describes the rules
 
 ## 2. Strip the border from the holes
 
