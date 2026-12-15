@@ -24,7 +24,7 @@ context: |
 
 rules:
   proposal:
-    - Start with the line `Issue: #N`, naming the GitHub issue this change belongs to (see the link-issue lifecycle action).
+    - 'Start with the line `Issue: #N`, naming the GitHub issue this change belongs to (see the link-issue lifecycle action).'
     - State what is out of scope.
     - Name the documentation the change affects (README.md, todo.md, docs/, AGENTS.md), or say that none is affected.
     - Confirm the change fits docs/vision.md. If it does not, stop and ask the user instead of writing the proposal.
