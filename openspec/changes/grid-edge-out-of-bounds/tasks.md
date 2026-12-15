@@ -8,8 +8,8 @@
 
 ## 2. Strip the border from the holes
 
-- [ ] 2.1 Remove the first and last row and the first and last column from `holes/hole_01.tres` to `holes/hole_18.tres`, after checking that each removed tile is `X`; change nothing else in the files. Verify every hole is 10 wide and 12, 16 or 22 tall, and that holes 7 and 13 keep their `X` column on the edge
-- [ ] 2.2 Verify with `tools/run_tests.sh` that the course check passes for every hole and that `test_every_hole_starts` still passes
+- [x] 2.1 Remove the first and last row and the first and last column from `holes/hole_01.tres` to `holes/hole_18.tres`, after checking that each removed tile is `X`; change nothing else in the files. Verify every hole is 10 wide and 12, 16 or 22 tall, and that holes 7 and 13 keep their `X` column on the edge
+- [x] 2.2 Verify with `tools/run_tests.sh` that the course check passes for every hole and that `test_every_hole_starts` still passes
 
 ## 3. Documentation
 
