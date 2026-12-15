@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="CourseData" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="CourseData" format=3 uid="uid://b8aglwrbuxrg4"]
 
-[ext_resource type="Script" path="res://scripts/course_data.gd" id="1_course"]
-[ext_resource type="Script" path="res://scripts/hole_data.gd" id="2_hole"]
+[ext_resource type="Script" uid="uid://bp47iqqv165ms" path="res://scripts/course_data.gd" id="1_course"]
+[ext_resource type="Script" uid="uid://bnhe53yqymvto" path="res://scripts/hole_data.gd" id="2_hole"]
 [ext_resource type="Resource" path="res://holes/hole_10.tres" id="h10"]
 [ext_resource type="Resource" path="res://holes/hole_11.tres" id="h11"]
 [ext_resource type="Resource" path="res://holes/hole_12.tres" id="h12"]
