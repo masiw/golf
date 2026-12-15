@@ -24,7 +24,7 @@
 ## 4. Verification
 
 - [x] 4.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`; both pass
-- [ ] 4.2 Manual check in the game: play course 1 to its final score (course name, no Out/In, "Next course"), continue into course 2, and finish it to see "Play again" return to course 1; use `start_course`/`start_hole` to shorten the run
+- [x] 4.2 Manual check in the game: play course 1 to its final score (course name, no Out/In, "Next course"), continue into course 2, and finish it to see "Play again" return to course 1; use `start_course`/`start_hole` to shorten the run
 
 ## Workflow follow-up
 
