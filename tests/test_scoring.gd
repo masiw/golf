@@ -59,3 +59,10 @@ func test_out_is_the_first_nine_holes() -> void:
 
 func test_out_with_fewer_than_nine_holes() -> void:
 	assert_eq(Scoring.front_nine([4, 5] as Array[int]), 9)
+
+
+func test_out_and_in_only_above_nine_holes() -> void:
+	assert_false(Scoring.shows_out_in(9), "9 holes")
+	assert_true(Scoring.shows_out_in(18), "18 holes")
+	assert_false(Scoring.shows_out_in(1), "1 hole")
+	assert_true(Scoring.shows_out_in(10), "10 holes")
