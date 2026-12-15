@@ -18,6 +18,7 @@ These instructions are shared by every coding agent (Claude Code reads them via 
 ```bash
 tools/run_tests.sh            # headless test suite; exit code 0 = all passed
 tools/run_tests.sh clubs      # only tests whose "file:method" contains "clubs"
+tools/issue_status.sh 61 "In review"   # move issue #61 to a column of the project board
 ```
 
 `$GODOT` must point to the Godot **console** executable (on Windows `Godot_v4.7.2-stable_win64_console.exe`;
@@ -80,13 +81,18 @@ tests, docs and tooling. Those are a plain branch and PR.
 
 An OpenSpec change is one branch and one PR, in this order:
 
-1. `/openspec-propose <idea>` (Codex: `$openspec-propose`) writes `openspec/changes/<name>/`:
+1. `/openspec-propose <idea>` (Codex: `$openspec-propose`) first links the change to a GitHub issue: an existing
+   one that covers it, or a new one it creates (`spec` label, `area: …` labels, under its epic if it has one).
+   It moves the issue to *Proposed*. Every OpenSpec change has exactly one issue, and `proposal.md` starts with `Issue: #N`.
+   It then writes `openspec/changes/<name>/`:
    proposal, spec deltas, design (if needed) and tasks. Commit it as `docs(spec): propose <name>`,
-   push and open the PR as a draft. Stop and wait until the user approves the proposal.
+   push and open the PR as a draft, with `Closes #N` in its description. Propose stops there.
+   The user applies the change once they have read the proposal and agree with it.
    The tasks include updating the documentation the change affects (see "Documentation in an OpenSpec change" below).
-2. `/openspec-apply-change` implements the tasks. Commit as usual (`feat: …`, `test: …`).
+2. `/openspec-apply-change` moves the issue to *In progress*, then implements the tasks. Commit as usual (`feat: …`, `test: …`).
    Every added or modified scenario gets a test, unless the scenario says it needs a manual check.
-   Update the documentation in the same PR, with `docs: …` commits.
+   Update the documentation in the same PR, with `docs: …` commits. When every task is done and the docs
+   check passes, mark the PR ready for review (`gh pr ready`) and move the issue to *In review*.
    Copilot and Codex review the code while the change is still in `openspec/changes/<name>/`.
    Address their comments with new commits; corrections to the proposal, design or tasks go in that folder.
 3. Archive when the user says the review is done and the PR is otherwise ready to merge, not straight
@@ -140,6 +146,7 @@ Don't edit them by hand.
 | `courses/course_list.tres` | The courses in playing order; the game starts on the first |
 | `ui/theme.tres` | Global UI theme (set in project settings) |
 | `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites |
+| `tools/` | `run_tests.sh` (test runner), `issue_status.sh` (moves an issue on the project board) |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
 | `.github/workflows/tests.yml` | CI: installs Godot on Linux and runs `tools/run_tests.sh` on every push |
 | `docs/vision.md` | Game brief: audience, 1.0 scope, what is left out, open questions |
@@ -193,6 +200,19 @@ Foundations, Course tool, Look and sound, Content, Release.
   `area: …` labels name the part of the game.
 - A pull request for an issue says `Closes #N` in its description.
 - Create, close or relabel issues only when the user asks or agrees. Suggest new ones in chat.
+  The one exception: `/openspec-propose` creates the change's issue when no existing issue covers it.
+
+Every issue is on the [project board](https://github.com/users/masiw/projects/6/views/1). Its columns are
+Backlog, Proposed, Ready, In progress, In review and Done. GitHub's own project workflows add new issues
+(to Backlog) and move an issue to Done when it closes or its PR merges.
+Agents make the moves in between with `tools/issue_status.sh <N> "<column>"`, which needs `gh` with the
+`project` scope (`gh auth refresh -h github.com -s project`):
+
+- *Proposed* when an OpenSpec change for it is proposed. It waits there for the user to read the proposal.
+- *In progress* when work on the issue starts on a branch: implementing a plain change, or applying an OpenSpec change.
+- *In review* when every task is done and the PR is ready for review. It stays there while review comments are addressed.
+- Backlog and Ready are the user's: agents don't move issues into them, and move them out only to start work.
+  Agents never move an issue to Done; closing it does.
 
 `todo.md` is the compressed overview: one line per milestone, a few words, with its epic numbers.
 Tick a line (`- [x]`) when its milestone is done. Don't put brainstorming or a detailed breakdown in it.
@@ -227,6 +247,8 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 
 ### Workflow
 - Flag commit messages or a PR title that don't follow Conventional Commits, or a type that doesn't match the change.
+- Flag an OpenSpec change without an issue: its `proposal.md` must start with `Issue: #N`, and the PR description
+  must say `Closes #N` for the same issue.
 
 ### Specs
 - Spec deltas must match what the code does. Flag scenarios that are vague, untestable or contradict another spec.
