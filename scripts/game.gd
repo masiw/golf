@@ -10,10 +10,16 @@ const BOTTOM_HEIGHT := 420.0
 
 const AIM_HINT := "Tap a bright tile to aim."
 
-@export var course_data: CourseData = preload("res://courses/main_course.tres")
-## Development aid: the hole a new round starts on (1-based).
+@export var course_list: CourseList = preload("res://courses/course_list.tres")
+## Development aid: the course the first round is on (1-based).
+@export_range(1, 3) var start_course := 1
+## Development aid: the hole the first round starts on (1-based).
 @export_range(1, 18) var start_hole := 1
 
+## Index of the course being played in `course_list`.
+var course_index := 0
+## The course being played.
+var course_data: CourseData
 var hole: HoleData
 var hole_index := 0
 ## Strokes taken on each finished hole this round.
@@ -48,7 +54,7 @@ func _ready() -> void:
 	play_again_button.pressed.connect(_on_result_button_pressed)
 	get_viewport().size_changed.connect(_layout)
 	_build_club_buttons()
-	_start_round()
+	_start_round(start_course - 1, start_hole)
 
 
 func _process(delta: float) -> void:
@@ -87,8 +93,11 @@ func _layout() -> void:
 	course.position = (area.position + (area.size - grid * ts) / 2.0).floor()
 
 
-func _start_round() -> void:
-	hole_index = clampi(start_hole - 1, 0, course_data.holes.size() - 1)
+## Starts a round on course `index` (0-based) at hole `first_hole` (1-based). Both are clamped.
+func _start_round(index: int, first_hole: int) -> void:
+	course_index = clampi(index, 0, course_list.courses.size() - 1)
+	course_data = course_list.courses[course_index]
+	hole_index = clampi(first_hole - 1, 0, course_data.holes.size() - 1)
 	scores.clear()
 	for i in hole_index:
 		scores.append(course_data.holes[i].par)  # Skipped holes count as par.
@@ -230,7 +239,7 @@ func _finish_hole() -> void:
 
 func _on_result_button_pressed() -> void:
 	if round_over:
-		_start_round()
+		_start_round(0 if _last_course() else course_index + 1, 1)
 	elif hole_index == course_data.holes.size() - 1:
 		_show_final_score()
 	else:
@@ -241,10 +250,17 @@ func _on_result_button_pressed() -> void:
 func _show_final_score() -> void:
 	round_over = true
 	var total := Scoring.total(scores)
-	var front := Scoring.front_nine(scores)
-	result_label.text = "Round complete\n%s (%s)\nOut %d   In %d" % [
-			Scoring.strokes_text(total), Scoring.format_to_par(_round_to_par()), front, total - front]
-	play_again_button.text = "Play again"
+	var text := "%s complete\n%s (%s)" % [
+			course_data.course_name, Scoring.strokes_text(total), Scoring.format_to_par(_round_to_par())]
+	if Scoring.shows_out_in(course_data.holes.size()):
+		var front := Scoring.front_nine(scores)
+		text += "\nOut %d   In %d" % [front, total - front]
+	result_label.text = text
+	play_again_button.text = "Play again" if _last_course() else "Next course"
+
+
+func _last_course() -> bool:
+	return course_index == course_list.courses.size() - 1
 
 
 func _round_to_par() -> int:

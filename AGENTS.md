@@ -104,8 +104,9 @@ Don't edit them by hand.
 | `scripts/swing.gd` | Static swing motion: beam sweep and power bar |
 | `scripts/scoring.gd` | Static scoring: score names, round score against par, Out/In totals |
 | `scripts/tile_kind.gd` | Tile type enum, map characters, colours, display names |
-| `scripts/hole_data.gd` / `course_data.gd` | Resources: one hole (grid + par) / ordered list of holes |
-| `holes/hole_NN.tres` | Hole data. `courses/main_course.tres` lists them in order |
+| `scripts/hole_data.gd` / `course_data.gd` / `course_list.gd` | Resources: one hole (grid + par) / a named course, its holes in order / the courses in playing order |
+| `holes/hole_NN.tres` | Hole data. Each `courses/course_NN.tres` lists its holes in order |
+| `courses/course_list.tres` | The courses in playing order; the game starts on the first |
 | `ui/theme.tres` | Global UI theme (set in project settings) |
 | `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
@@ -120,7 +121,9 @@ The rules for holes are in `openspec/specs/hole-format/spec.md` and are checked 
 In code, `HoleData.rows` is a `PackedStringArray`, one string per row, top to bottom: `rows[y][x]`,
 with characters mapped by `TileKind.CHAR_TO_TYPE`. Existing holes are 12 wide × 18 tall.
 Hole `.tres` files are plain text and may be edited by hand. To add a hole, create the file and add it
-to `courses/main_course.tres` (an `ext_resource` entry plus the `holes` array).
+to its course, `courses/course_NN.tres` (an `ext_resource` entry plus the `holes` array).
+To add a course, create its file the same way and add it to `courses/course_list.tres` (an `ext_resource`
+entry plus the `courses` array). The course tests fail for a course file that is not in the list.
 
 ## Conventions
 
@@ -188,7 +191,8 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 
 ### Data and tables
 - A new tile type or club must be added to every table keyed by it (`CHAR_TO_TYPE`, `COLORS`, `NAMES`, `LIE_DISTANCE`, `NAMES`/`RANGE` in `clubs.gd`).
-- Hole edits must follow `openspec/specs/hole-format/spec.md`. A new hole file must also be listed in `courses/main_course.tres`.
+- Hole edits must follow `openspec/specs/hole-format/spec.md`. A new hole file must also be listed in a `courses/course_NN.tres`,
+  and a new course file in `courses/course_list.tres`.
 
 ### Workflow
 - Flag commit messages or a PR title that don't follow Conventional Commits, or a type that doesn't match the change.
