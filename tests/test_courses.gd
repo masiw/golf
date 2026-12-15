@@ -111,6 +111,14 @@ func test_broken_holes_are_reported() -> void:
 		assert_true(found, "expected a problem containing \"%s\", got %s" % [expected, problems])
 
 
+func test_hole_without_par_is_reported() -> void:
+	var hole := HoleData.new()
+	hole.rows = PackedStringArray(VALID_ROWS)
+	var problems := _problems(hole)
+	assert_eq(problems.size(), 1, ", ".join(problems))
+	assert_true(", ".join(problems).contains("par 0"), ", ".join(problems))
+
+
 func _hole(rows: Array[String], par := 4) -> HoleData:
 	var hole := HoleData.new()
 	hole.rows = PackedStringArray(rows)
