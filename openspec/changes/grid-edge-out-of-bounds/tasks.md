@@ -19,7 +19,7 @@
 ## 4. Final check
 
 - [x] 4.1 Run `tools/run_tests.sh` and verify it exits 0
-- [ ] 4.2 Manual check in the game: play a few holes (including 7, 13 and one 22-tall hole) and verify the course fills more of the screen, tiles reach the grid edge, and a shot past the edge is out of bounds with one penalty stroke
+- [x] 4.2 Manual check in the game: play a few holes (including 7, 13 and one 22-tall hole) and verify the course fills more of the screen, tiles reach the grid edge, and a shot past the edge is out of bounds with one penalty stroke
 
 ## Workflow follow-up
 
