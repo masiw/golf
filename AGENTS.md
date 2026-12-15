@@ -82,10 +82,18 @@ An OpenSpec change is one branch and one PR, in this order:
    push and open the PR as a draft. Stop and wait until the user approves the proposal.
 2. `/openspec-apply-change` implements the tasks. Commit as usual (`feat: …`, `test: …`).
    Every added or modified scenario gets a test, unless the scenario says it needs a manual check.
-3. When the code is reviewed and done, `/openspec-archive-change` merges the deltas into
-   `openspec/specs/` and moves the change to `openspec/changes/archive/`. Commit as
-   `docs(spec): archive <name>`. This is the last commit before merging, so the specs on `main` always
-   match the code on `main`.
+   Copilot and Codex review the code while the change is still in `openspec/changes/<name>/`.
+   Address their comments with new commits; corrections to the proposal, design or tasks go in that folder.
+3. Archive when the user says the review is done and the PR is otherwise ready to merge, not straight
+   after implementing. `/openspec-archive-change` merges the deltas into `openspec/specs/` and moves the
+   change to `openspec/changes/archive/`. Commit as `docs(spec): archive <name>`.
+   A PR merges as a whole, so the archive only has to be in it when it merges; then the specs on `main`
+   always match the code on `main`.
+4. Reviews can still come in after the archive. Address them with new commits after it; never rewrite
+   pushed history to keep the archive commit last. A fix that leaves the specs true (code that now
+   matches them, tests, docs, the archived change's own documents) is a normal commit. A fix that makes
+   a spec scenario wrong also corrects that scenario in `openspec/specs/`, in the same commit.
+   A new or changed rule that the archived change did not plan is a new OpenSpec change, in its own PR.
 
 `/openspec-explore` is for thinking an idea through before proposing. Run `openspec validate --all --strict`
 after editing specs (without `--all` it validates nothing outside an interactive terminal).
