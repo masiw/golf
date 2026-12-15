@@ -82,11 +82,8 @@ Notes that follow from the decisions above, for planning. Each becomes its own w
   sharp on every screen. Today the game draws shapes at 1080×1920; the change to sprites is a big step of its own.
 - **Web builds** use Godot's Compatibility renderer, while Android uses Mobile. The game is 2D, so both should
   look the same, but each release checks both.
-- **Courses of 9 holes** change the scoring rules: today's result screen splits 18 holes into Out and In.
-  Medals, rivals, unlocking and saving are new rules as well. Those changes go through OpenSpec.
 - **The AI player** can be built on the existing rule functions, which work out a shot without the screen,
   so it runs headless and can be tested like the rules.
-- **The 18 current holes** become courses 1 and 2, or the basis for them; the tool makes reworking them easy.
 - **Google Play** still needs its Data safety form and a short privacy policy, both saying that no data is collected.
 
 ## Open questions
