@@ -146,6 +146,7 @@ Don't edit them by hand.
 | `scripts/shot_rules.gd` | Static shot rules: valid targets, tiles crossed, trees, cup, water drop, out of bounds (`ShotRules.resolve` → `Result`) |
 | `scripts/swing.gd` | Static swing motion: beam sweep and power bar |
 | `scripts/scoring.gd` | Static scoring: score names, round score against par, Out/In totals |
+| `scripts/hole_check.gd` | Static hole checks: everything that breaks the hole format (`HoleCheck.problems`), shared by the course tests and the course tool |
 | `scripts/tile_kind.gd` | Tile type enum, map characters, colours, display names |
 | `scripts/hole_data.gd` / `course_data.gd` / `course_list.gd` | Resources: one hole (grid + par) / a named course, its holes in order / the courses in playing order |
 | `holes/hole_NN.tres` | Hole data. Each `courses/course_NN.tres` lists its holes in order |
@@ -161,7 +162,8 @@ Don't edit them by hand.
 
 ## Hole files
 
-The rules for holes are in `openspec/specs/hole-format/spec.md` and are checked by `tests/test_courses.gd`.
+The rules for holes are in `openspec/specs/hole-format/spec.md` and are checked by `HoleCheck.problems` (`scripts/hole_check.gd`).
+`tests/test_courses.gd` runs those checks on every hole of every course; `tests/test_hole_check.gd` tests the checks themselves.
 In code, `HoleData.rows` is a `PackedStringArray`, one string per row, top to bottom: `rows[y][x]`,
 with characters mapped by `TileKind.CHAR_TO_TYPE`. Existing holes are 10 wide and 12, 16 or 22 tall.
 The grid edge is the course boundary, so holes need no border of `X` tiles; `X` may still be used anywhere in a hole.
@@ -192,7 +194,7 @@ entry plus the `courses` array). The course tests fail for a course file that is
   renamed, after a script's `class_name`/`extends` line changed, or after something else rewrote the class cache,
   such as the editor on another branch. That run takes a few seconds longer. Afterwards, commit the new `.gd.uid` files.
   Changing an asset without renaming it isn't detected; run `"$GODOT" --headless --path . --import` yourself then.
-- Rules live in static functions (`clubs.gd`, `shot_rules.gd`, `swing.gd`, `scoring.gd`) and are tested directly.
+- Rules live in static functions (`clubs.gd`, `shot_rules.gd`, `swing.gd`, `scoring.gd`, `hole_check.gd`) and are tested directly.
   Keep new rule logic there, not in `game.gd`. `tests/test_main_scene.gd` drives the scene only for flow
   (input, state changes, HUD text).
 - In tests, every engine or script error logged during a test fails that test. Don't "fix" a failure by hiding the error.
