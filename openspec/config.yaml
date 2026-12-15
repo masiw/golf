@@ -24,6 +24,7 @@ context: |
 
 rules:
   proposal:
+    - Start with the line `Issue: #N`, naming the GitHub issue this change belongs to (see the link-issue lifecycle action).
     - State what is out of scope.
     - Name the documentation the change affects (README.md, todo.md, docs/, AGENTS.md), or say that none is affected.
     - Confirm the change fits docs/vision.md. If it does not, stop and ask the user instead of writing the proposal.
@@ -38,6 +39,25 @@ rules:
 # which they treat as optional advice. The tasks rule above also makes the doc update a tracked task.
 lifecycle:
   actions:
+    link-issue:
+      title: Link the change to a GitHub issue
+      instructions: >-
+        Every change belongs to one GitHub issue. Look for an open issue that covers it (`gh issue list`, often labelled
+        `spec`). If none does, create one with `gh issue create`: a short title, a body saying what the change is for, the
+        `spec` label and its `area: …` labels, and add it as a sub-issue of its epic if it belongs to one. If more than one
+        issue could fit, or you are unsure whether an existing issue covers the change, ask the user. Then run
+        `tools/issue_status.sh <N> "In progress"`. Write `Issue: #N` as the first line of proposal.md, and put
+        `Closes #N` in the pull request description.
+    issue-in-progress:
+      title: Move the issue to In progress
+      instructions: >-
+        Read the issue number from the `Issue: #N` line in proposal.md and run `tools/issue_status.sh <N> "In progress"`.
+        If proposal.md has no such line, stop and ask the user which issue the change belongs to.
+    issue-in-review:
+      title: Move the issue to In review
+      instructions: >-
+        Only once the check-docs action has passed and every task is done: push the branch, mark the pull request ready for review
+        (`gh pr ready`) and run `tools/issue_status.sh <N> "In review"`, with N from the `Issue: #N` line in proposal.md.
     protect-vision:
       title: Leave docs/vision.md to the user
       instructions: >-
@@ -50,11 +70,20 @@ lifecycle:
         List each file and whether it is up to date. If one is out of date, stop: do not archive, and do not report the
         change as complete. Fix it (or ask the user), commit it, then run this check again.
   triggers:
+    - on: change.create.before
+      action: link-issue
+      mode: auto
     - on: change.apply.before
       action: protect-vision
       mode: auto
+    - on: change.apply.before
+      action: issue-in-progress
+      mode: auto
     - on: change.apply.completed
       action: check-docs
+      mode: auto
+    - on: change.apply.completed
+      action: issue-in-review
       mode: auto
     - on: change.archive.before
       action: protect-vision
