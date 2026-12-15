@@ -3,7 +3,9 @@ extends Resource
 ## One hole, stored as rows of characters (see TileKind.CHAR_TO_TYPE).
 
 @export var hole_name := "Hole 1"
-@export var par := 4
+## 0 is not a valid par, so the course check fails for a hole that leaves it out, and the editor always
+## writes a hole's par to its file (it leaves out values equal to the default).
+@export var par := 0
 @export var rows := PackedStringArray()
 
 
