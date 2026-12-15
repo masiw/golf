@@ -40,8 +40,8 @@ not in the list fails with its file name. This keeps the existing folder scan as
 `course_data` stays as the current course, set at the start of each round, so the rest of `game.gd` does not
 change. New development setting `@export var start_course := 1` next to `start_hole`.
 
-- `_start_round(index, first_hole)` starts course `index` at `first_hole`. `_ready()` calls it with
-  `start_course` and `start_hole` (both clamped); "Next course" and "Play again" call it with hole 1, so the
+- `_start_round(index, first_hole)` starts course `index` (0-based) at `first_hole` (1-based), clamping both.
+  `_ready()` calls it with `start_course - 1` and `start_hole`, since `start_course` is 1-based like `start_hole`; "Next course" and "Play again" call it with hole 1, so the
   development settings apply only to the first round. This is a small change for the developer: today
   "Play again" goes back to `start_hole`.
 - The result button keeps one handler: after the final score, it starts `course_index + 1`, or course 0 after the
