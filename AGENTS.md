@@ -75,9 +75,15 @@ Exact balance values (ranges, multipliers, speeds, timings) stay in the code tab
 Project context and artifact rules for OpenSpec are in `openspec/config.yaml`.
 
 **Use OpenSpec** for changes a player would describe as a rule: a new mechanic, tile type or club, a change
-to shots, hazards or scoring, saving progress, menu or round flow.
+to shots, hazards or scoring, saving progress, menu or round flow, or a rule of a specified developer tool.
 **Skip it** for bug fixes that restore specified behaviour, balance tuning, visuals and feel, refactors,
-tests, docs and tooling. Those are a plain branch and PR.
+tests, docs and tooling without a spec (see below). Those are a plain branch and PR.
+
+**Developer tools** that never ship get a spec of their own when they write or decide data the game uses
+(hole and course files, par, rival scores), or have rules with edge cases worth a test. The course plugin and
+the AI player are such tools. Tools that only run, check or report (`tools/*.sh`, CI) don't. A tool's spec cites
+the game's specs instead of repeating them, and leaves out layout and look. A tool that grows gets its spec with
+the first change that adds such a rule. When it's unclear whether a tool qualifies, ask the user.
 
 An OpenSpec change is one branch and one PR, in this order:
 
