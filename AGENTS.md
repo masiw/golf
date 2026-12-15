@@ -83,12 +83,11 @@ An OpenSpec change is one branch and one PR, in this order:
 
 1. `/openspec-propose <idea>` (Codex: `$openspec-propose`) first links the change to a GitHub issue: an existing
    one that covers it, or a new one it creates (`spec` label, `area: …` labels, under its epic if it has one).
-   Every OpenSpec change has exactly one issue, and `proposal.md` starts with `Issue: #N`.
+   It moves the issue to *Proposed*. Every OpenSpec change has exactly one issue, and `proposal.md` starts with `Issue: #N`.
    It then writes `openspec/changes/<name>/`:
    proposal, spec deltas, design (if needed) and tasks. Commit it as `docs(spec): propose <name>`,
-   push and open the PR as a draft, with `Closes #N` in its description. Then move the issue to *Proposed*
-   (`tools/issue_status.sh <N> "Proposed"`). Propose stops there. The user applies the change once they have
-   read the proposal and agree with it.
+   push and open the PR as a draft, with `Closes #N` in its description. Propose stops there.
+   The user applies the change once they have read the proposal and agree with it.
    The tasks include updating the documentation the change affects (see "Documentation in an OpenSpec change" below).
 2. `/openspec-apply-change` moves the issue to *In progress*, then implements the tasks. Commit as usual (`feat: …`, `test: …`).
    Every added or modified scenario gets a test, unless the scenario says it needs a manual check.
@@ -205,18 +204,15 @@ Foundations, Course tool, Look and sound, Content, Release.
 
 Every issue is on the [project board](https://github.com/users/masiw/projects/6/views/1). Its columns are
 Backlog, Proposed, Ready, In progress, In review and Done. GitHub's own project workflows add new issues
-(to Backlog), move an issue to In progress when a PR links it, and to Done when the issue closes or its PR merges.
+(to Backlog) and move an issue to Done when it closes or its PR merges.
 Agents make the moves in between with `tools/issue_status.sh <N> "<column>"`, which needs `gh` with the
 `project` scope (`gh auth refresh -h github.com -s project`):
 
-- *Proposed* when an OpenSpec proposal for it is pushed and waits for the user to read it.
+- *Proposed* when an OpenSpec change for it is proposed. It waits there for the user to read the proposal.
 - *In progress* when work on the issue starts on a branch: implementing a plain change, or applying an OpenSpec change.
 - *In review* when every task is done and the PR is ready for review. It stays there while review comments are addressed.
 - Backlog and Ready are the user's: agents don't move issues into them, and move them out only to start work.
   Agents never move an issue to Done; closing it does.
-- GitHub's workflows run a few seconds after the event. When opening a PR and moving its issue in the same step
-  (a draft PR for a proposal moves the issue to In progress), move it after the PR is open, then check the column
-  with `gh project item-list 6 --owner masiw`.
 
 `todo.md` is the compressed overview: one line per milestone, a few words, with its epic numbers.
 Tick a line (`- [x]`) when its milestone is done. Don't put brainstorming or a detailed breakdown in it.

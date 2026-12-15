@@ -46,10 +46,9 @@ lifecycle:
         `spec`). If none does, create one with `gh issue create`: a short title, a body saying what the change is for, the
         `spec` label and its `area: …` labels, and add it as a sub-issue of its epic if it belongs to one. If more than one
         issue could fit, or you are unsure whether an existing issue covers the change, ask the user. Then run
-        `tools/issue_status.sh <N> "Proposed"`. Write `Issue: #N` as the first line of proposal.md, and put
-        `Closes #N` in the pull request description. Opening the draft pull request makes GitHub move the issue to
-        In progress, so once it is open, run `tools/issue_status.sh <N> "Proposed"` again and check the column with
-        `gh project item-list 6 --owner masiw`.
+        `tools/issue_status.sh <N> "Proposed"`. Do only this now: the change folder, proposal.md and the pull request
+        do not exist yet. Keep N for the later steps: proposal.md starts with `Issue: #N` when you write it, and the
+        draft pull request description says `Closes #N` when you open it.
     issue-in-progress:
       title: Move the issue to In progress
       instructions: >-
