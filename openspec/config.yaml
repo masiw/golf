@@ -3,7 +3,8 @@ schema: spec-driven
 context: |
   Small turn-based golf game for mobile (portrait, touch only), built with Godot 4.7 and GDScript. Solo developer.
   Specs describe rules a player can observe: aiming, swing, shot resolution, hazards, scoring, hole data.
-  Developer tools that write or decide game data also have specs (see AGENTS.md); theirs describe what the tool does for the developer.
+  Developer tools that write or decide game data, or have rules with edge cases worth a test, also have specs
+  (see AGENTS.md); theirs describe what the tool does for the developer.
   Exact balance values (club ranges, lie multipliers, swing speeds, timings, colours) live in the code tables
   and are not repeated in specs. Specs state only the relationships between them that must hold.
   Feel, visuals and balance tuning are not specified; they are checked by playing the game.
