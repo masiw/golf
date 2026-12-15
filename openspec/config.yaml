@@ -34,14 +34,34 @@ rules:
     - Include a task to update README.md, todo.md, docs/ (except docs/vision.md) and AGENTS.md wherever the change makes them out of date, naming each file to change.
     - Finish with running tools/run_tests.sh, plus a manual check in the game if anything visible changed.
 
-operations:
-  apply:
-    guidance:
-      - Never edit docs/vision.md. If implementing a task would conflict with it, stop and ask the user.
-      - Before reporting the change as complete, check README.md, todo.md, docs/ (except docs/vision.md) and AGENTS.md against what was built and update any that are out of date.
-  archive:
-    guidance:
-      - Before archiving, check that README.md, todo.md, docs/ (except docs/vision.md) and AGENTS.md match the change as built. If one is out of date, stop and report it instead of archiving.
+# Lifecycle actions are steps the apply and archive skills must carry out, unlike operations guidance,
+# which they treat as optional advice. The tasks rule above also makes the doc update a tracked task.
+lifecycle:
+  actions:
+    protect-vision:
+      title: Leave docs/vision.md to the user
+      instructions: >-
+        Never edit docs/vision.md. If the change, or anything still to do in it, conflicts with docs/vision.md,
+        stop and ask the user whether to change the plan or to edit the vision themselves. Do not continue until they answer.
+    check-docs:
+      title: Check the documentation
+      instructions: >-
+        Compare README.md, todo.md, every file in docs/ except docs/vision.md, and AGENTS.md with the change as built.
+        List each file and whether it is up to date. If one is out of date, stop: do not archive, and do not report the
+        change as complete. Fix it (or ask the user), commit it, then run this check again.
+  triggers:
+    - on: change.apply.before
+      action: protect-vision
+      mode: auto
+    - on: change.apply.completed
+      action: check-docs
+      mode: auto
+    - on: change.archive.before
+      action: protect-vision
+      mode: auto
+    - on: change.archive.before
+      action: check-docs
+      mode: auto
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
