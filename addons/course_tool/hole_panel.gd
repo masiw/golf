@@ -6,6 +6,7 @@ extends HBoxContainer
 ## Built in code, with no file access until a hole is saved, so it can be created in headless editor runs.
 ## Tracks which holes have unsaved edits made here, by resource, so the mark stays with its hole when
 ## another one is shown. Edits made elsewhere (inspector, text editor) are the editor's to track.
+## Every edit is one step in `undo_redo`; undoing or redoing it marks its hole unsaved again.
 
 const HoleView := preload("res://addons/course_tool/hole_view.gd")
 const HoleEdit := preload("res://addons/course_tool/hole_edit.gd")
@@ -43,13 +44,21 @@ var save_button: Button
 ## Says why the last save failed, or nothing.
 var save_message: Label
 
+## The undo history edits are recorded in: the editor's EditorUndoRedoManager (set by the plugin) or a
+## core UndoRedo. The two differ in create_action() and add_do_method(), see _start_action() and _add_marks().
+## Defaults to a core UndoRedo of the panel's own, which tests undo and redo through.
+var undo_redo: Object
+
 ## The holes with unsaved edits made in the tool.
 var _unsaved: Dictionary[HoleData, bool] = {}
 ## The edit each resize button makes, by its key in resize_buttons.
 var _resizes: Dictionary[StringName, Callable] = {}
+## The panel's own history, freed with the panel. An Object, not reference counted.
+var _own_undo_redo := UndoRedo.new()
 
 
 func _init() -> void:
+	undo_redo = _own_undo_redo
 	var sidebar := VBoxContainer.new()
 	add_child(sidebar)
 
@@ -108,7 +117,10 @@ func _init() -> void:
 	board.clip_contents = true
 	add_child(board)
 	view = HoleView.new()
-	view.edited.connect(_mark_unsaved)
+	# Painting marks the hole unsaved on every change, so a stroke still in progress counts; the finished
+	# stroke is recorded as one step.
+	view.edited.connect(func() -> void: _mark_unsaved(hole))
+	view.stroke_finished.connect(_on_stroke_finished)
 	view.resized.connect(_place_resize_bars)
 	board.add_child(view)
 	for side: StringName in [&"top", &"bottom", &"left", &"right"]:
@@ -147,6 +159,10 @@ func _notification(what: int) -> void:
 				_place_resize_bars()
 		NOTIFICATION_EXIT_TREE:
 			_listen(false)
+		NOTIFICATION_PREDELETE:
+			if undo_redo == _own_undo_redo:
+				undo_redo = null
+			_own_undo_redo.free()
 
 
 ## Whether `a_hole` has edits made in the tool that are not saved.
@@ -242,24 +258,67 @@ func _on_palette_pressed(type: TileKind.Type) -> void:
 func _on_resize_pressed(key: StringName) -> void:
 	if hole == null:
 		return
+	# A button can be activated from the keyboard while a stroke is held: the stroke comes first.
+	view.end_stroke()
 	var rows: PackedStringArray = _resizes[key].call(hole.rows)
 	if rows != hole.rows:
-		hole.rows = rows
-		_mark_unsaved()
+		_record(resize_buttons[key].tooltip_text, hole, &"rows", hole.rows, rows, true)
 
 
 func _on_par_pressed(par: int) -> void:
 	if hole == null:
 		return
+	view.end_stroke()
 	if hole.par != par:
-		hole.par = par
-		_mark_unsaved()
+		_record("Set par to %d" % par, hole, &"par", hole.par, par, true)
 	_refresh()
 
 
-func _mark_unsaved() -> void:
-	if hole != null:
-		_unsaved[hole] = true
+## A finished stroke, already painted: recorded as one step.
+func _on_stroke_finished(stroke_hole: HoleData, before: PackedStringArray, after: PackedStringArray) -> void:
+	_record("Paint tiles", stroke_hole, &"rows", before, after, false)
+
+
+## Records the edit of `a_hole`'s `property` from `before` to `after` as one undo step, which also marks the
+## hole unsaved when it is done, undone or redone. With `apply`, committing sets the property and marks the
+## hole; without, the edit is already made and marked.
+func _record(action_name: String, a_hole: HoleData, property: StringName, before: Variant, after: Variant,
+		apply: bool) -> void:
+	# A stroke can end while the panel is being freed, after its own history is gone.
+	if undo_redo == null:
+		return
+	_start_action(action_name)
+	undo_redo.call(&"add_do_property", a_hole, property, after)
+	undo_redo.call(&"add_undo_property", a_hole, property, before)
+	_add_marks(a_hole)
+	undo_redo.call(&"commit_action", apply)
+
+
+## Starts an action. In the editor's history: the global one, whatever scene is open or wherever the hole
+## lives (the panel, outside any scene, as context, and the history fixed), and without marking it unsaved,
+## as the tool tracks unsaved holes itself.
+func _start_action(action_name: String) -> void:
+	if undo_redo is UndoRedo:
+		(undo_redo as UndoRedo).create_action(action_name)
+	else:
+		undo_redo.call(&"create_action", action_name, UndoRedo.MERGE_DISABLE, self, false, false)
+		undo_redo.call(&"force_fixed_history")
+
+
+## Adds the do and undo calls that mark `a_hole` unsaved: the step's own hole, not the one shown then.
+func _add_marks(a_hole: HoleData) -> void:
+	if undo_redo is UndoRedo:
+		var history := undo_redo as UndoRedo
+		history.add_do_method(_mark_unsaved.bind(a_hole))
+		history.add_undo_method(_mark_unsaved.bind(a_hole))
+	else:
+		undo_redo.call(&"add_do_method", self, &"_mark_unsaved", a_hole)
+		undo_redo.call(&"add_undo_method", self, &"_mark_unsaved", a_hole)
+
+
+func _mark_unsaved(a_hole: HoleData) -> void:
+	if a_hole != null:
+		_unsaved[a_hole] = true
 	_refresh()
 
 
