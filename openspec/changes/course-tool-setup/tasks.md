@@ -21,7 +21,7 @@
 
 - [x] 4.1 Create `addons/course_tool/plugin.cfg` and `addons/course_tool/plugin.gd` (`@tool`, extends `EditorPlugin`): `_has_main_screen` true, plugin name "Course", an editor icon, `_enter_tree` that only creates the view and adds it as a child of `EditorInterface.get_editor_main_screen()`, `_exit_tree` that removes it from there with `queue_free()` and clears the reference (the view disconnects from its hole when it leaves the tree; see design.md), `_make_visible`, `_handles` that accepts a `HoleData`, and `_edit` that shows the hole and ignores `null`. Verify it loads without errors with `"$GODOT" --headless --path . --import`
 - [x] 4.2 Enable the plugin in the editor (Project Settings > Plugins) so that Godot writes the `[editor_plugins]` section to `project.godot`. Check that the diff of `project.godot` adds only that section. Verify `"$GODOT" --headless --path . --import` and `tools/run_tests.sh` still pass with the plugin enabled
-- [ ] 4.3 Manual check in the editor (scenarios "Opening the project", "Selecting a hole file in the editor", "Selecting something that is not a hole" and "Hole changed in the editor"): the Course tab appears next to 2D, 3D and Script; selecting `holes/hole_01.tres` and a 22-tall hole shows each with the right name, size and tiles, filling the tab's height; selecting `main.tscn`, a course file and a script keeps the last hole shown; for scenario "Hole changed in the editor", changing the shown hole's name in the inspector updates the tab, and so does changing one of its rows in a text editor outside Godot, once the editor has reloaded the file (revert that edit afterwards). disabling the plugin in Project Settings > Plugins removes the tab without errors in the Output panel, and enabling it again brings the tab back. Note in the PR whether selecting a hole brings the tab to the front on its own
+- [x] 4.3 Manual check in the editor (scenarios "Opening the project", "Selecting a hole file in the editor", "Selecting something that is not a hole" and "Hole changed in the editor"): the Course tab appears next to 2D, 3D and Script; selecting `holes/hole_01.tres` and a 22-tall hole shows each with the right name, size and tiles, filling the tab's height; selecting `main.tscn`, a course file and a script keeps the last hole shown; for scenario "Hole changed in the editor", changing the shown hole's name in the inspector updates the tab, and so does changing one of its rows in a text editor outside Godot, once the editor has reloaded the file (revert that edit afterwards). disabling the plugin in Project Settings > Plugins removes the tab without errors in the Output panel, and enabling it again brings the tab back. Note in the PR whether selecting a hole brings the tab to the front on its own
 
 ## 5. Documentation
 
@@ -31,7 +31,7 @@
 ## 6. Final check
 
 - [x] 6.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
-- [ ] 6.2 Manual check in the game: run the game from the editor with the plugin enabled and play one hole, to confirm the `@tool` scripts and change signals don't change how it plays
+- [x] 6.2 Manual check in the game: run the game from the editor with the plugin enabled and play one hole, to confirm the `@tool` scripts and change signals don't change how it plays
 
 ## Workflow follow-up
 
