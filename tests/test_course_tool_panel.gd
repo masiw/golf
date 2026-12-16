@@ -206,7 +206,9 @@ func test_save_all() -> void:
 	_paint(panel, Vector2i(0, 0), TileKind.Type.GREEN)
 	panel.hole = hole
 	_paint(panel, Vector2i(1, 0), TileKind.Type.BUNKER)
+	panel.save_message.text = "Could not save an earlier hole"
 	assert_eq(panel.save_all(), PackedStringArray(), "no failures")
+	assert_eq(panel.save_message.text, "", "the message lists this save's failures: none")
 	var saved: HoleData = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
 	DirAccess.remove_absolute(SAVE_PATH)
 	assert_true(saved != null and saved.rows == PackedStringArray(["RB"]), "saved")

@@ -165,28 +165,23 @@ func can_save(a_hole: HoleData) -> bool:
 func save(a_hole: HoleData) -> Error:
 	if not can_save(a_hole):
 		return ERR_FILE_BAD_PATH
-	var error := ResourceSaver.save(a_hole)
-	if error == OK:
-		_unsaved.erase(a_hole)
-		save_message.text = ""
-	else:
-		save_message.text = save_failure(a_hole.resource_path, error)
-		push_error("Course tool: " + save_message.text)
+	var error := _write(a_hole)
+	save_message.text = "" if error == OK else save_failure(a_hole.resource_path, error)
 	_refresh()
 	return error
 
 
 ## Saves every unsaved hole that has a file of its own. Returns a failure message per hole that could not
-## be written (see save()), so none when everything was saved.
+## be written (see save()), so none when everything was saved; the message under Save lists them all.
 func save_all() -> PackedStringArray:
 	var failures := PackedStringArray()
 	for a_hole: HoleData in _unsaved.keys():
 		if can_save(a_hole):
-			var error := save(a_hole)
+			var error := _write(a_hole)
 			if error != OK:
 				failures.append(save_failure(a_hole.resource_path, error))
-	if failures.size() > 1:
-		save_message.text = "\n".join(failures)
+	save_message.text = "\n".join(failures)
+	_refresh()
 	return failures
 
 
@@ -216,6 +211,16 @@ func unsaved_status() -> String:
 		lines.append("These holes have unsaved changes that the course tool cannot save, as they are not files of their own:")
 		lines.append_array(others)
 	return "\n".join(lines)
+
+
+## Writes `a_hole` to its file: clears its unsaved mark, or logs the failure. The callers show the message.
+func _write(a_hole: HoleData) -> Error:
+	var error := ResourceSaver.save(a_hole)
+	if error == OK:
+		_unsaved.erase(a_hole)
+	else:
+		push_error("Course tool: " + save_failure(a_hole.resource_path, error))
+	return error
 
 
 func _resize_edit(side: String, add: bool) -> Callable:
