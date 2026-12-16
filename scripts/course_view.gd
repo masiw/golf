@@ -1,17 +1,14 @@
 class_name CourseView
 extends Node2D
-## Draws the hole grid, ball, aiming beam and power bar, and reports taps on tiles.
+## Draws the hole grid (tiles through TileDrawing), ball, aiming beam and power bar, and reports taps on tiles.
 ## All positions are in tile units; a tile's centre is at cell + 0.5.
 
 signal tile_tapped(cell: Vector2i)
 
-const GRID_LINE := Color(0, 0, 0, 0.12)
 const OUT_OF_RANGE_SHADE := Color(0, 0, 0, 0.3)
 const TARGET_COLOR := Color(1.0, 0.85, 0.2)
 const BEAM_COLOR := Color(1, 1, 1, 0.9)
 const POWER_COLOR := Color(1.0, 0.3, 0.2)
-const TREE_COLOR := Color("24501f")
-const TREE_HIGHLIGHT := Color("2f6a28")
 
 var hole: HoleData
 var tile_size := 80.0
@@ -49,16 +46,9 @@ func _draw() -> void:
 	var ts := tile_size
 	for y in hole.height():
 		for x in hole.width():
-			var kind := hole.get_tile(Vector2i(x, y))
-			var rect := Rect2(x * ts, y * ts, ts, ts)
-			draw_rect(rect, TileKind.COLORS[kind])
-			_draw_decoration(kind, rect)
-
-	var size_px := Vector2(hole.width(), hole.height()) * ts
-	for x in hole.width() + 1:
-		draw_line(Vector2(x * ts, 0), Vector2(x * ts, size_px.y), GRID_LINE, 1.0)
-	for y in hole.height() + 1:
-		draw_line(Vector2(0, y * ts), Vector2(size_px.x, y * ts), GRID_LINE, 1.0)
+			TileDrawing.draw_tile(self, hole.get_tile(Vector2i(x, y)), Rect2(x * ts, y * ts, ts, ts))
+	var grid_size := Vector2i(hole.width(), hole.height())
+	TileDrawing.draw_grid_lines(self, Rect2(Vector2.ZERO, Vector2(grid_size) * ts), grid_size)
 
 	# Dim tiles that are out of range, so the reachable ones stand out.
 	if range_radius > 0.0:
@@ -81,26 +71,6 @@ func _draw() -> void:
 			draw_line(p - side, p + side, POWER_COLOR, 10.0, true)
 
 	_draw_ball(origin)
-
-
-func _draw_decoration(kind: TileKind.Type, rect: Rect2) -> void:
-	var c := rect.get_center()
-	var ts := rect.size.x
-	match kind:
-		TileKind.Type.TREES:
-			draw_circle(c, ts * 0.42, TREE_COLOR, true, -1.0, true)
-			draw_circle(c - Vector2(ts, ts) * 0.08, ts * 0.22, TREE_HIGHLIGHT, true, -1.0, true)
-		TileKind.Type.TEE:
-			draw_circle(c - Vector2(ts * 0.25, 0), ts * 0.07, Color.WHITE, true, -1.0, true)
-			draw_circle(c + Vector2(ts * 0.25, 0), ts * 0.07, Color.WHITE, true, -1.0, true)
-		TileKind.Type.HOLE:
-			var cup := c + Vector2(0, ts * 0.2)
-			draw_circle(cup, ts * 0.14, Color("1b1b1b"), true, -1.0, true)
-			var top := cup - Vector2(0, ts * 0.6)
-			draw_line(cup, top, Color.WHITE, 3.0, true)
-			draw_colored_polygon(PackedVector2Array([top, top + Vector2(ts * 0.35, ts * 0.12), top + Vector2(0, ts * 0.24)]), Color("e24b4a"))
-		TileKind.Type.OUT_OF_BOUNDS:
-			draw_line(rect.position + Vector2(0, ts), rect.position + Vector2(ts, 0), Color(1, 1, 1, 0.35), 2.0)
 
 
 func _draw_ball(ground: Vector2) -> void:
