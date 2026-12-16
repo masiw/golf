@@ -7,7 +7,7 @@
 
 ## 2. Documentation
 
-- [ ] 2.1 Update `README.md`'s Course tool line (the tab lists the hole's hole-format problems as you edit, the same checks as the course tests, and saving still works for a broken hole) and the `addons/course_tool/` row of `AGENTS.md`'s layout table (`hole_panel.gd` also shows the hole checks), and the `scripts/hole_check.gd` row if its wording no longer fits. Confirm `todo.md` stays unticked (#28 and #29 are open) and `docs/` needs no change (only `docs/vision.md`, never edited), and say so in the PR description. Verify by reading the changed lines against the spec delta
+- [x] 2.1 Update `README.md`'s Course tool line (the tab lists the hole's hole-format problems as you edit, the same checks as the course tests, and saving still works for a broken hole) and the `addons/course_tool/` row of `AGENTS.md`'s layout table (`hole_panel.gd` also shows the hole checks), and the `scripts/hole_check.gd` row if its wording no longer fits. Confirm `todo.md` stays unticked (#28 and #29 are open) and `docs/` needs no change (only `docs/vision.md`, never edited), and say so in the PR description. Verify by reading the changed lines against the spec delta
 
 ## 3. Final check
 
