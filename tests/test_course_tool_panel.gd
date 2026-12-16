@@ -195,6 +195,7 @@ func test_saving_a_hole() -> void:
 		assert_eq(saved.hole_name, "Saved")
 	assert_false(panel.is_unsaved(hole), "no longer unsaved")
 	assert_false(panel.view.unsaved, "title no longer marked")
+	assert_eq(panel.save_message.text, "", "no failure shown")
 
 
 func test_save_all() -> void:
@@ -205,7 +206,7 @@ func test_save_all() -> void:
 	_paint(panel, Vector2i(0, 0), TileKind.Type.GREEN)
 	panel.hole = hole
 	_paint(panel, Vector2i(1, 0), TileKind.Type.BUNKER)
-	panel.save_all()
+	assert_eq(panel.save_all(), PackedStringArray(), "no failures")
 	var saved: HoleData = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
 	DirAccess.remove_absolute(SAVE_PATH)
 	assert_true(saved != null and saved.rows == PackedStringArray(["RB"]), "saved")
@@ -263,3 +264,8 @@ func test_closing_warns_about_every_unsaved_hole() -> void:
 	status = panel.unsaved_status()
 	assert_false(status.contains(SAVE_PATH), "saved hole no longer listed")
 	assert_true(status.contains(embedded.resource_path), "the embedded hole is still unsaved")
+
+
+func test_save_failure_message() -> void:
+	assert_eq(HolePanel.save_failure("res://holes/hole_01.tres", ERR_FILE_CANT_WRITE),
+			"Could not save res://holes/hole_01.tres: %s" % error_string(ERR_FILE_CANT_WRITE))

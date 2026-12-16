@@ -53,6 +53,8 @@ func _edit(object: Object) -> void:
 
 
 ## The editor's save (Ctrl+S, saving before running, saving on quit) also saves the edited holes.
+## The editor cannot be told a save failed: each failure is logged to the Output panel and shown in the tab,
+## and the hole stays unsaved, so the next save tries again. When quitting, the editor closes regardless.
 func _save_external_data() -> void:
 	if _panel != null:
 		_panel.save_all()

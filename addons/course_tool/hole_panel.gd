@@ -40,6 +40,8 @@ var par_buttons: Dictionary[int, Button] = {}
 ## Shows the hole's par as it is, also outside PARS.
 var par_label: Label
 var save_button: Button
+## Says why the last save failed, or nothing.
+var save_message: Label
 
 ## The holes with unsaved edits made in the tool.
 var _unsaved: Dictionary[HoleData, bool] = {}
@@ -93,6 +95,11 @@ func _init() -> void:
 	save_button.tooltip_text = "Save the hole to its file"
 	save_button.pressed.connect(func() -> void: save(hole))
 	sidebar.add_child(save_button)
+	save_message = Label.new()
+	save_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	save_message.custom_minimum_size.x = 1.0
+	save_message.add_theme_color_override(&"font_color", Color("ff7a7a"))
+	sidebar.add_child(save_message)
 
 	# A plain Control, so the resize bars can be placed by hand around the grid the view draws.
 	var board := Control.new()
@@ -152,22 +159,40 @@ func can_save(a_hole: HoleData) -> bool:
 	return a_hole != null and not a_hole.resource_path.is_empty() and not a_hole.resource_path.contains("::")
 
 
-## Writes `a_hole` to its file and clears its unsaved mark.
+## Writes `a_hole` to its file and clears its unsaved mark. When writing fails, the hole stays unsaved and
+## the failure, with the file and the reason, is shown under the Save button and logged as an error, so it
+## also reaches the editor's Output panel when the editor saves.
 func save(a_hole: HoleData) -> Error:
 	if not can_save(a_hole):
 		return ERR_FILE_BAD_PATH
 	var error := ResourceSaver.save(a_hole)
 	if error == OK:
 		_unsaved.erase(a_hole)
-		_refresh()
+		save_message.text = ""
+	else:
+		save_message.text = save_failure(a_hole.resource_path, error)
+		push_error("Course tool: " + save_message.text)
+	_refresh()
 	return error
 
 
-## Saves every unsaved hole that has a file of its own.
-func save_all() -> void:
+## Saves every unsaved hole that has a file of its own. Returns a failure message per hole that could not
+## be written (see save()), so none when everything was saved.
+func save_all() -> PackedStringArray:
+	var failures := PackedStringArray()
 	for a_hole: HoleData in _unsaved.keys():
 		if can_save(a_hole):
-			save(a_hole)
+			var error := save(a_hole)
+			if error != OK:
+				failures.append(save_failure(a_hole.resource_path, error))
+	if failures.size() > 1:
+		save_message.text = "\n".join(failures)
+	return failures
+
+
+## What a failed save says: the file and the reason.
+static func save_failure(path: String, error: Error) -> String:
+	return "Could not save %s: %s" % [path, error_string(error)]
 
 
 ## What the editor asks before closing with unsaved holes, or "" with none. Lists every unsaved hole: those
