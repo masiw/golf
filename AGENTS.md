@@ -141,7 +141,8 @@ Don't edit them by hand.
 |---|---|
 | `main.tscn` | The only scene: `Main` (game.gd) → `CourseView` (Node2D) + `UI` CanvasLayer HUD |
 | `scripts/game.gd` | State machine (`AIM → SWING_DIRECTION → SWING_POWER → FLIGHT → DONE`), input, flight animation, HUD updates. No rules of its own |
-| `scripts/course_view.gd` | Draws everything in `_draw()` (no sprites yet); emits `tile_tapped(cell)` |
+| `scripts/course_view.gd` | Draws everything in `_draw()` (no sprites yet), tiles and grid lines through `TileDrawing`; emits `tile_tapped(cell)` |
+| `scripts/tile_drawing.gd` | Static tile drawing (fill, decorations, grid lines) shared by the course view and the course tool |
 | `scripts/clubs.gd` | Static club tables: range, per-lie distance multipliers, swing speed, club suggestion |
 | `scripts/shot_rules.gd` | Static shot rules: valid targets, tiles crossed, trees, cup, water drop, out of bounds (`ShotRules.resolve` → `Result`) |
 | `scripts/swing.gd` | Static swing motion: beam sweep and power bar |
