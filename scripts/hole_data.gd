@@ -1,3 +1,4 @@
+@tool
 class_name HoleData
 extends Resource
 ## One hole, stored as rows of characters (see TileKind.CHAR_TO_TYPE).
