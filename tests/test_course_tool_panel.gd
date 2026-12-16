@@ -33,6 +33,31 @@ func _paint(panel: HolePanel, cell: Vector2i, type: TileKind.Type) -> void:
 	panel.view._gui_input(event)
 
 
+## Paints a stroke through the view: press on the first cell, move through the others, release on the last.
+func _stroke(panel: HolePanel, cells: Array[Vector2i], type: TileKind.Type, release := true) -> void:
+	panel.palette_buttons[type].pressed.emit()
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = panel.view.cell_center(cells[0])
+	panel.view._gui_input(press)
+	for cell in cells.slice(1):
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		motion.position = panel.view.cell_center(cell)
+		panel.view._gui_input(motion)
+	if release:
+		var up := InputEventMouseButton.new()
+		up.button_index = MOUSE_BUTTON_LEFT
+		up.position = panel.view.cell_center(cells[-1])
+		panel.view._gui_input(up)
+
+
+## The panel's own undo history, which the tests undo and redo through.
+func _history(panel: HolePanel) -> UndoRedo:
+	return panel.undo_redo as UndoRedo
+
+
 func test_every_tile_type_in_the_palette() -> void:
 	var panel := _panel(_hole("Hole", ["RR"]))
 	var pressed := 0
@@ -271,3 +296,117 @@ func test_closing_warns_about_every_unsaved_hole() -> void:
 func test_save_failure_message() -> void:
 	assert_eq(HolePanel.save_failure("res://holes/hole_01.tres", ERR_FILE_CANT_WRITE),
 			"Could not save res://holes/hole_01.tres: %s" % error_string(ERR_FILE_CANT_WRITE))
+
+
+# Undoing and redoing edits, through the panel's own history (the editor's is checked by hand).
+
+func test_undoing_a_stroke() -> void:
+	var hole := _hole("Hole", ["RRRR", "RRRR", "RRRR"])
+	var panel := _panel(hole)
+	_stroke(panel, [Vector2i(0, 0), Vector2i(2, 2), Vector2i(3, 2)], TileKind.Type.BUNKER)
+	assert_eq(hole.rows, PackedStringArray(["BRRR", "RBRR", "RRBB"]), "painted")
+	assert_eq(_history(panel).get_history_count(), 1, "one step for the stroke")
+	_history(panel).undo()
+	assert_eq(hole.rows, PackedStringArray(["RRRR", "RRRR", "RRRR"]), "every cell back, no other changed")
+
+
+func test_redoing_a_stroke() -> void:
+	var hole := _hole("Hole", ["RRR", "RRR"])
+	var panel := _panel(hole)
+	_stroke(panel, [Vector2i(0, 1), Vector2i(2, 1)], TileKind.Type.WATER)
+	_history(panel).undo()
+	_history(panel).redo()
+	assert_eq(hole.rows, PackedStringArray(["RRR", "WWW"]), "the stroke again")
+
+
+func test_undoing_a_resize() -> void:
+	var hole := _hole("Hole", ["EF", "GH"])
+	var panel := _panel(hole)
+	panel.resize_buttons[&"add_top"].pressed.emit()
+	assert_eq(_history(panel).get_history_count(), 1, "one step")
+	_history(panel).undo()
+	assert_eq(hole.rows, PackedStringArray(["EF", "GH"]), "rows as before")
+	_history(panel).redo()
+	assert_eq(hole.rows, PackedStringArray(["RR", "EF", "GH"]), "redone")
+
+
+func test_undoing_par() -> void:
+	var hole := _hole("Hole", ["R"], 4)
+	var panel := _panel(hole)
+	panel.par_buttons[5].pressed.emit()
+	_history(panel).undo()
+	assert_eq(hole.par, 4)
+	assert_eq(panel.par_label.text, "Par 4", "par shown")
+	for par in panel.par_buttons:
+		assert_eq(panel.par_buttons[par].button_pressed, par == 4, "par %d chosen" % par)
+
+
+func test_several_edits_undo_in_reverse_order() -> void:
+	var hole := _hole("Hole", ["RRR", "RRR"], 4)
+	var panel := _panel(hole)
+	_stroke(panel, [Vector2i(0, 0), Vector2i(1, 0)], TileKind.Type.GREEN)
+	_stroke(panel, [Vector2i(2, 1)], TileKind.Type.ROUGH)
+	panel.resize_buttons[&"add_right"].pressed.emit()
+	panel.par_buttons[3].pressed.emit()
+	assert_eq(_history(panel).get_history_count(), 3, "painting a cell with its own type adds no step")
+	_history(panel).undo()
+	assert_eq(hole.par, 4, "par first")
+	assert_eq(hole.rows, PackedStringArray(["GGRR", "RRRR"]), "the column still there")
+	_history(panel).undo()
+	assert_eq(hole.rows, PackedStringArray(["GGR", "RRR"]), "then the column")
+	_history(panel).undo()
+	assert_eq(hole.rows, PackedStringArray(["RRR", "RRR"]), "then the stroke")
+	assert_false(_history(panel).has_undo(), "nothing left to undo")
+
+
+func test_edit_that_changes_nothing_adds_no_step() -> void:
+	var hole := _hole("Hole", ["R"], 4)
+	var panel := _panel(hole)
+	panel.resize_buttons[&"remove_top"].pressed.emit()
+	panel.par_buttons[4].pressed.emit()
+	_stroke(panel, [Vector2i(0, 0)], TileKind.Type.ROUGH)
+	assert_eq(_history(panel).get_history_count(), 0, "no step")
+
+
+func test_undoing_a_hole_that_is_not_shown() -> void:
+	var first := _hole("First", ["RR"])
+	var second := _hole("Second", ["FF"])
+	var panel := _panel(first)
+	panel.resize_buttons[&"add_bottom"].pressed.emit()
+	panel.hole = second
+	_history(panel).undo()
+	assert_eq(first.rows, PackedStringArray(["RR"]), "the first hole as before the edit")
+	assert_eq(second.rows, PackedStringArray(["FF"]), "the shown hole unchanged")
+	assert_true(panel.hole == second and panel.view.hole == second, "still shown")
+	assert_false(panel.is_unsaved(second), "the shown hole not marked")
+	assert_true(panel.is_unsaved(first), "the undone hole marked")
+
+
+func test_undo_and_redo_mark_the_hole_unsaved() -> void:
+	var hole := _hole("Saved", ["RR"])
+	hole.take_over_path(SAVE_PATH)
+	var panel := _panel(hole)
+	_stroke(panel, [Vector2i(0, 0)], TileKind.Type.GREEN)
+	assert_eq(panel.save(hole), OK)
+	_history(panel).undo()
+	assert_true(panel.is_unsaved(hole), "unsaved after undo, though back as saved")
+	assert_true(panel.view.unsaved, "title marked")
+	assert_eq(panel.save(hole), OK)
+	_history(panel).redo()
+	assert_true(panel.is_unsaved(hole), "unsaved after redo")
+	DirAccess.remove_absolute(SAVE_PATH)
+
+
+func test_unfinished_stroke_counts_as_unsaved() -> void:
+	var hole := _hole("Saved", ["RRR"])
+	hole.take_over_path(SAVE_PATH)
+	var panel := _panel(hole)
+	assert_false(panel.is_unsaved(hole), "no unsaved edits")
+	_stroke(panel, [Vector2i(0, 0), Vector2i(1, 0)], TileKind.Type.BUNKER, false)
+	assert_true(panel.is_unsaved(hole), "unsaved while the button is held")
+	assert_true(panel.unsaved_status().contains(SAVE_PATH), "closing would ask")
+	assert_eq(_history(panel).get_history_count(), 0, "not a step before the release")
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	panel.view._gui_input(up)
+	assert_eq(_history(panel).get_history_count(), 1, "one step on release")

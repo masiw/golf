@@ -9,6 +9,10 @@ extends Control
 
 ## Emitted after painting changed the hole's rows.
 signal edited
+## Emitted when a stroke ends that changed the rows of `stroke_hole`, with its rows before and after the stroke.
+## A stroke ends when the button is released (also outside the view), when another hole is shown and when
+## the view leaves the tree.
+signal stroke_finished(stroke_hole: HoleData, before: PackedStringArray, after: PackedStringArray)
 
 const HoleEdit := preload("res://addons/course_tool/hole_edit.gd")
 
@@ -27,10 +31,10 @@ var hole: HoleData:
 	set(value):
 		if value == hole:
 			return
+		_end_stroke()
 		_listen(false)
 		hole = value
 		_listen(is_inside_tree())
-		_stroking = false
 		queue_redraw()
 
 ## The tile type pressing on a cell paints.
@@ -53,6 +57,8 @@ var grid_margin := 0.0:
 var _stroking := false
 ## The cell under the pointer at the last event of the stroke.
 var _stroke_cell := Vector2i.ZERO
+## The hole's rows when the stroke started.
+var _stroke_start := PackedStringArray()
 
 
 ## Where the grid is drawn: its top-left corner and the pixels per cell.
@@ -75,6 +81,7 @@ func _notification(what: int) -> void:
 			_listen(true)
 		# So a hole that outlives the view doesn't keep calling into it.
 		NOTIFICATION_EXIT_TREE:
+			_end_stroke()
 			_listen(false)
 		NOTIFICATION_RESIZED:
 			queue_redraw()
@@ -151,13 +158,15 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var button := event as InputEventMouseButton
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		# A press while stroking means the release was missed: that stroke ends first.
+		_end_stroke()
 		if not button.pressed:
-			_stroking = false
 			return
 		var cell := cell_at(button.position)
 		if has_tile(cell):
 			_stroking = true
 			_stroke_cell = cell
+			_stroke_start = hole.rows
 			_paint([cell])
 			accept_event()
 		return
@@ -165,13 +174,22 @@ func _gui_input(event: InputEvent) -> void:
 	if motion != null and _stroking:
 		if not (motion.button_mask & MOUSE_BUTTON_MASK_LEFT):
 			# The release happened outside the view.
-			_stroking = false
+			_end_stroke()
 			return
 		var cell := cell_at(motion.position)
 		if cell != _stroke_cell:
 			_paint(HoleEdit.line(_stroke_cell, cell))
 			_stroke_cell = cell
 		accept_event()
+
+
+## Ends the stroke, if one is being painted, and reports it when it changed the rows.
+func _end_stroke() -> void:
+	if not _stroking:
+		return
+	_stroking = false
+	if hole != null and hole.rows != _stroke_start:
+		stroke_finished.emit(hole, _stroke_start, hole.rows)
 
 
 ## Paints `cells` with paint_type in one rows assignment, and only when that changes the rows.
