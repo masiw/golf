@@ -58,5 +58,6 @@ of the sidebar while a stroke paints.
 - [`HoleCheck`'s messages are written for test output, such as "2 cups (H), expected 1"] → They are short and name
   the tile character the developer paints, which suits a developer tool. Rewording them is a separate change, and it
   would change the course tests' output too.
-- [A hole with many unknown characters gives a long list] → The Label wraps and the sidebar grows downwards. It only
-  happens to a hole pasted in badly, which is the case the list is there to show.
+- [A hole with many unknown characters gives a long list, one line per unknown cell] → The Label wraps, and the
+  sidebar scrolls vertically, so the list never pushes Save out of reach or makes the tab taller than the editor.
+  It only happens to a hole pasted in badly, which is the case the list is there to show.
