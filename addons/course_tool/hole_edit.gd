@@ -49,15 +49,16 @@ static func line(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return cells
 
 
-## `rows` with a row of FILL, as wide as the widest row, added at the top or bottom.
-## A hole with no rows becomes one FILL tile. Unchanged at MAX_SIZE.y rows.
+## `rows` with a row of FILL, as wide as the widest row but at least one tile, added at the top or bottom,
+## so a hole whose rows are all empty gets a tile. A hole with no rows becomes one FILL tile.
+## Unchanged at MAX_SIZE.y rows.
 static func add_row(rows: PackedStringArray, at_top: bool) -> PackedStringArray:
 	if rows.is_empty():
 		return PackedStringArray([FILL])
 	if rows.size() >= MAX_SIZE.y:
 		return rows
 	var out := rows.duplicate()
-	var new_row := FILL.repeat(_width(rows))
+	var new_row := FILL.repeat(maxi(_width(rows), 1))
 	if at_top:
 		out.insert(0, new_row)
 	else:
@@ -65,12 +66,15 @@ static func add_row(rows: PackedStringArray, at_top: bool) -> PackedStringArray:
 	return out
 
 
-## `rows` without its top or bottom row. Unchanged with one row or none.
+## `rows` without its top or bottom row. Unchanged with one row or none, and when every row left would be
+## empty, so a hole that has a tile keeps one.
 static func remove_row(rows: PackedStringArray, at_top: bool) -> PackedStringArray:
 	if rows.size() <= 1:
 		return rows
 	var out := rows.duplicate()
 	out.remove_at(0 if at_top else out.size() - 1)
+	if _width(out) == 0 and _width(rows) > 0:
+		return rows
 	return out
 
 

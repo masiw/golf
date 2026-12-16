@@ -115,3 +115,12 @@ func test_adding_to_a_hole_with_no_rows() -> void:
 			HoleEdit.add_column(_rows([]), true), HoleEdit.add_column(_rows([]), false)]:
 		assert_eq(added, _rows([HoleEdit.FILL]))
 	assert_eq(HoleEdit.FILL, "R", "new tiles are rough")
+
+
+func test_rows_never_leave_a_hole_without_tiles() -> void:
+	assert_eq(HoleEdit.add_row(_rows([""]), true), _rows(["R", ""]), "added row has a tile, at the top")
+	assert_eq(HoleEdit.add_row(_rows(["", ""]), false), _rows(["", "", "R"]), "added row has a tile, at the bottom")
+	var last_tiles := _rows(["RR", ""])
+	assert_eq(HoleEdit.remove_row(last_tiles, true), last_tiles, "the only row with tiles is kept")
+	assert_eq(HoleEdit.remove_row(last_tiles, false), _rows(["RR"]), "an empty row can go")
+	assert_eq(HoleEdit.remove_row(_rows(["", ""]), true), _rows([""]), "a hole with no tiles can still shrink")
