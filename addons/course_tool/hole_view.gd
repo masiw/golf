@@ -25,6 +25,9 @@ var hole: HoleData:
 
 
 func _ready() -> void:
+	# The editor's main screen is a container, which sizes the view by these flags. The anchors fill
+	# the parent should it ever be a plain Control.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 

@@ -14,7 +14,6 @@ func _hole(hole_name: String, rows: Array[String]) -> HoleData:
 
 func _view(hole: HoleData) -> HoleView:
 	var view: HoleView = add_node(HoleView.new())
-	view.size = Vector2(400, 600)
 	view.hole = hole
 	return view
 
@@ -39,6 +38,7 @@ func test_shows_name_size_and_tile_colours() -> void:
 	var view := _view(_hole("Hole 3", rows))
 	assert_eq(view.shown_name(), "Hole 3")
 	assert_eq(view.shown_size(), Vector2i(3, 4))
+	assert_eq(view.size, view.get_viewport_rect().size, "fills its parent")
 	_assert_cells_match(view, rows, "shown")
 	assert_false(view.has_tile(Vector2i(3, 0)), "right of the grid")
 	assert_false(view.has_tile(Vector2i(0, 4)), "below the grid")
