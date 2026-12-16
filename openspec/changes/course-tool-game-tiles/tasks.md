@@ -17,7 +17,7 @@
 
 - [x] 3.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
 - [x] 3.2 Manual check in the game: play a hole that has every tile type (`holes/` has trees, water, bunkers, tee, cup and out of bounds across the first course) and compare it with a screenshot from `main`; the tiles, decorations and grid lines look the same
-- [ ] 3.3 Manual check in the editor (scenario "Tiles drawn as in the game"): select holes from the first course in the Course tab; the cup shows its flag and can be told apart from green, trees show their crowns and can be told apart from rough, the tee shows its markers, out of bounds shows its stroke, and grid lines separate the cells. A hole with an unknown character still shows it in magenta, without errors in the Output panel. Note in the PR how the strokes read at the tab's cell size
+- [x] 3.3 Manual check in the editor (scenario "Tiles drawn as in the game"): select holes from the first course in the Course tab; the cup shows its flag and can be told apart from green, trees show their crowns and can be told apart from rough, the tee shows its markers, out of bounds shows its stroke, and grid lines separate the cells. A hole with an unknown character still shows it in magenta, without errors in the Output panel. Note in the PR how the strokes read at the tab's cell size
 
 ## Workflow follow-up
 
