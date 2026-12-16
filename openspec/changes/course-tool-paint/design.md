@@ -48,9 +48,12 @@ so they cannot disagree. Pressing outside the grid starts no stroke. The view em
 panel can mark the hole without knowing how it was edited. `line` uses integer Bresenham, so a fast drag leaves no gaps.
 
 ### A panel around the view: `addons/course_tool/hole_panel.gd`
-A `VBoxContainer` built in code: a toolbar (palette buttons in a `ButtonGroup`, one per `TileKind.Type`, each with the
-tile's colour as an icon and its name as tooltip; resize buttons; par buttons 3/4/5 in a `ButtonGroup` with
-`allow_unpress` off; a Save button) above the `HoleView`, which keeps drawing the title with an "unsaved" marker.
+An `HBoxContainer` built in code. On the left, a sidebar: the palette (buttons in a `ButtonGroup`, one per
+`TileKind.Type`, in a two-column grid, each with the tile's colour as an icon and its name as text, since rough and
+trees, and green and the cup, share a colour), par buttons 3/4/5 in a `ButtonGroup` with `allow_unpress` off, and a
+Save button. On the right, a board with the `HoleView`, which keeps drawing the title with an "unsaved" marker, and a
++/− pair of resize buttons against the middle of each side of the grid. The view keeps a margin free around the grid
+for them and gives the panel the grid's rectangle, so the buttons follow the grid as it changes shape.
 The plugin adds the panel to the main screen instead of the view and sets `panel.hole`.
 Par buttons: none is pressed when the hole's par is not 3–5, and the toolbar shows the par number, so par 0 is never
 silently replaced.

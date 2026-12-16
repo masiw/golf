@@ -1,6 +1,7 @@
 @tool
-extends VBoxContainer
-## The course tool's Course tab: a toolbar (palette, resize, par, Save) above the hole view.
+extends HBoxContainer
+## The course tool's Course tab: a sidebar (palette, par, Save) left of a board with the hole view and the
+## resize buttons, which sit against the grid's edges.
 ##
 ## Built in code, with no file access until a hole is saved, so it can be created in headless editor runs.
 ## Tracks which holes have unsaved edits made here, by resource, so the mark stays with its hole when
@@ -12,6 +13,10 @@ const HoleEdit := preload("res://addons/course_tool/hole_edit.gd")
 ## The par values that can be chosen.
 const PARS: Array[int] = [3, 4, 5]
 const _SWATCH_PX := 16
+## Columns of the palette.
+const _PALETTE_COLUMNS := 2
+## Space between the grid and the resize buttons around it.
+const _GAP := 4.0
 
 ## The hole shown and edited, or null for none.
 var hole: HoleData:
@@ -29,6 +34,8 @@ var view: HoleView
 var palette_buttons: Dictionary[TileKind.Type, Button] = {}
 ## Add and remove buttons per side: &"add_top", &"remove_top", &"add_bottom", ... &"remove_right".
 var resize_buttons: Dictionary[StringName, Button] = {}
+## The pair of resize buttons on each side of the grid: &"top", &"bottom", &"left", &"right".
+var resize_bars: Dictionary[StringName, BoxContainer] = {}
 var par_buttons: Dictionary[int, Button] = {}
 ## Shows the hole's par as it is, also outside PARS.
 var par_label: Label
@@ -41,12 +48,13 @@ var _resizes: Dictionary[StringName, Callable] = {}
 
 
 func _init() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var toolbar := HFlowContainer.new()
-	add_child(toolbar)
+	var sidebar := VBoxContainer.new()
+	add_child(sidebar)
 
+	sidebar.add_child(_heading("Paint"))
+	var palette_grid := GridContainer.new()
+	palette_grid.columns = _PALETTE_COLUMNS
+	sidebar.add_child(palette_grid)
 	var palette := ButtonGroup.new()
 	for type: TileKind.Type in TileKind.NAMES:
 		var button := Button.new()
@@ -54,27 +62,18 @@ func _init() -> void:
 		button.button_group = palette
 		button.text = TileKind.NAMES[type]
 		button.icon = _swatch(TileKind.COLORS[type])
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.tooltip_text = "Paint %s (%s)" % [TileKind.NAMES[type], TileKind.CHAR_TO_TYPE.find_key(type)]
 		button.pressed.connect(_on_palette_pressed.bind(type))
-		toolbar.add_child(button)
+		palette_grid.add_child(button)
 		palette_buttons[type] = button
-	toolbar.add_child(VSeparator.new())
+	sidebar.add_child(HSeparator.new())
 
-	for side: String in ["top", "bottom", "left", "right"]:
-		for add: bool in [true, false]:
-			var key := StringName(("add_" if add else "remove_") + side)
-			var button := Button.new()
-			button.text = ("+ " if add else "− ") + side.capitalize()
-			button.tooltip_text = "%s a %s at the %s" % ["Add" if add else "Remove",
-					"row" if side in ["top", "bottom"] else "column", side]
-			button.pressed.connect(_on_resize_pressed.bind(key))
-			toolbar.add_child(button)
-			resize_buttons[key] = button
-			_resizes[key] = _resize_edit(side, add)
-	toolbar.add_child(VSeparator.new())
-
-	par_label = Label.new()
-	toolbar.add_child(par_label)
+	par_label = _heading("Par")
+	sidebar.add_child(par_label)
+	var par_row := HBoxContainer.new()
+	sidebar.add_child(par_row)
 	var pars := ButtonGroup.new()
 	pars.allow_unpress = false
 	for par in PARS:
@@ -82,29 +81,63 @@ func _init() -> void:
 		button.toggle_mode = true
 		button.button_group = pars
 		button.text = str(par)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.tooltip_text = "Set par to %d" % par
 		button.pressed.connect(_on_par_pressed.bind(par))
-		toolbar.add_child(button)
+		par_row.add_child(button)
 		par_buttons[par] = button
-	toolbar.add_child(VSeparator.new())
+	sidebar.add_child(HSeparator.new())
 
 	save_button = Button.new()
 	save_button.text = "Save"
 	save_button.tooltip_text = "Save the hole to its file"
 	save_button.pressed.connect(func() -> void: save(hole))
-	toolbar.add_child(save_button)
+	sidebar.add_child(save_button)
 
+	# A plain Control, so the resize bars can be placed by hand around the grid the view draws.
+	var board := Control.new()
+	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board.clip_contents = true
+	add_child(board)
 	view = HoleView.new()
 	view.edited.connect(_mark_unsaved)
-	add_child(view)
+	view.resized.connect(_place_resize_bars)
+	board.add_child(view)
+	for side: StringName in [&"top", &"bottom", &"left", &"right"]:
+		var bar: BoxContainer = HBoxContainer.new() if side in [&"top", &"bottom"] else VBoxContainer.new()
+		var is_row := side in [&"top", &"bottom"]
+		for add: bool in [true, false]:
+			var key := StringName(("add_" if add else "remove_") + side)
+			var button := Button.new()
+			button.text = "+" if add else "−"
+			button.tooltip_text = "%s a %s at the %s" % ["Add" if add else "Remove",
+					"row" if is_row else "column", side]
+			button.pressed.connect(_on_resize_pressed.bind(key))
+			bar.add_child(button)
+			resize_buttons[key] = button
+			_resizes[key] = _resize_edit(side, add)
+		board.add_child(bar)
+		resize_bars[side] = bar
 	palette_buttons[view.paint_type].set_pressed_no_signal(true)
 	_refresh()
+
+
+func _ready() -> void:
+	# The editor's main screen is a container, which sizes the panel by these flags. The anchors fill
+	# the parent should it ever be a plain Control.
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 
 
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_ENTER_TREE:
 			_listen(true)
+		NOTIFICATION_THEME_CHANGED:
+			if view != null:
+				_place_resize_bars()
 		NOTIFICATION_EXIT_TREE:
 			_listen(false)
 
@@ -201,6 +234,33 @@ func _refresh() -> void:
 	for type in palette_buttons:
 		palette_buttons[type].disabled = hole == null
 	save_button.disabled = not can_save(hole)
+	_place_resize_bars()
+
+
+## Puts each pair of resize buttons against the middle of its side of the grid.
+func _place_resize_bars() -> void:
+	# Measured here rather than when built: button sizes depend on the theme, known once in the tree.
+	var thickness := 0.0
+	for side in resize_bars:
+		var bar_size := resize_bars[side].get_combined_minimum_size()
+		thickness = maxf(thickness, bar_size.y if side in [&"top", &"bottom"] else bar_size.x)
+	view.grid_margin = thickness + _GAP
+	var grid := view.grid_rect()
+	for side in resize_bars:
+		var bar := resize_bars[side]
+		var bar_size := bar.get_combined_minimum_size()
+		bar.size = bar_size
+		var centre := grid.get_center()
+		match side:
+			&"top":
+				bar.position = Vector2(centre.x - bar_size.x / 2.0, grid.position.y - _GAP - bar_size.y)
+			&"bottom":
+				bar.position = Vector2(centre.x - bar_size.x / 2.0, grid.end.y + _GAP)
+			&"left":
+				bar.position = Vector2(grid.position.x - _GAP - bar_size.x, centre.y - bar_size.y / 2.0)
+			&"right":
+				bar.position = Vector2(grid.end.x + _GAP, centre.y - bar_size.y / 2.0)
+		bar.position = bar.position.round()
 
 
 func _listen(on: bool) -> void:
@@ -211,6 +271,12 @@ func _listen(on: bool) -> void:
 		hole.changed.connect(_refresh)
 	elif not on and connected:
 		hole.changed.disconnect(_refresh)
+
+
+static func _heading(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	return label
 
 
 static func _swatch(color: Color) -> Texture2D:

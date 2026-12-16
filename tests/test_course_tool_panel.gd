@@ -208,3 +208,31 @@ func test_save_all() -> void:
 	assert_true(saved != null and saved.rows == PackedStringArray(["RB"]), "saved")
 	assert_false(panel.is_unsaved(hole), "saved hole no longer unsaved")
 	assert_true(panel.is_unsaved(unsaveable), "a hole without a file stays unsaved")
+
+
+func test_resize_buttons_sit_around_the_grid() -> void:
+	var hole := _hole("Hole", ["RRRR", "RRRR", "RRRR"])
+	var panel := _panel(hole)
+	# The containers lay out deferred, after the frame starts.
+	assert_true(await wait_until(func() -> bool: return panel.view.size.x > 0.0), "view laid out")
+	for i in 2:
+		var grid := panel.view.grid_rect()
+		assert_true(grid.size.x > 0.0 and grid.size.y > 0.0, "grid drawn")
+		var bars := panel.resize_bars
+		var top := Rect2(bars[&"top"].position, bars[&"top"].size)
+		var bottom := Rect2(bars[&"bottom"].position, bars[&"bottom"].size)
+		var left := Rect2(bars[&"left"].position, bars[&"left"].size)
+		var right := Rect2(bars[&"right"].position, bars[&"right"].size)
+		assert_true(top.end.y <= grid.position.y, "top buttons above the grid")
+		assert_true(bottom.position.y >= grid.end.y, "bottom buttons below the grid")
+		assert_true(left.end.x <= grid.position.x, "left buttons left of the grid")
+		assert_true(right.position.x >= grid.end.x, "right buttons right of the grid")
+		assert_true(top.position.x > grid.position.x and top.end.x < grid.end.x, "top buttons over the grid")
+		assert_true(left.position.y > grid.position.y and left.end.y < grid.end.y, "left buttons beside the grid")
+		for rect in [top, bottom, left, right]:
+			assert_true(Rect2(Vector2.ZERO, panel.view.size).encloses(rect), "inside the view")
+		# Again after the grid changed shape: the buttons follow it.
+		panel.resize_buttons[&"add_right"].pressed.emit()
+		panel.resize_buttons[&"add_right"].pressed.emit()
+	assert_true(panel.palette_buttons[TileKind.Type.TEE].get_global_rect().end.x <= panel.view.get_global_rect().position.x,
+			"palette left of the hole")

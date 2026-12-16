@@ -42,6 +42,12 @@ var unsaved := false:
 		unsaved = value
 		queue_redraw()
 
+## Space kept free on every side of the grid, for controls placed around it (the panel's resize buttons).
+var grid_margin := 0.0:
+	set(value):
+		grid_margin = value
+		queue_redraw()
+
 ## The last cell of the stroke being painted, or _NO_CELL when the left button is not held.
 var _stroke_cell := _NO_CELL
 
@@ -120,6 +126,15 @@ func cell_at(point: Vector2) -> Vector2i:
 	return Vector2i(((point - layout.origin) / layout.cell_px).floor())
 
 
+## Where the grid is drawn, in the view's coordinates. With no grid, an empty rectangle where its top
+## centre would be.
+func grid_rect() -> Rect2:
+	var layout := _layout()
+	if layout == null:
+		return Rect2(Vector2(floorf(size.x / 2.0), _grid_top()), Vector2.ZERO)
+	return Rect2(layout.origin, Vector2(shown_size() * layout.cell_px))
+
+
 ## The centre of `cell` in the view's coordinates, or the view's top-left corner with no grid.
 func cell_center(cell: Vector2i) -> Vector2:
 	var layout := _layout()
@@ -193,19 +208,24 @@ func _draw() -> void:
 	TileDrawing.draw_grid_lines(self, Rect2(layout.origin, grid_px), grid_size)
 
 
-## Where the grid goes, below the title and centred, or null with no hole or an empty grid.
-## Used by drawing and by cell_at(), so they cannot disagree.
+## Where the grid goes, below the title, centred and with grid_margin free around it, or null with no hole
+## or an empty grid. Used by drawing, cell_at() and grid_rect(), so they cannot disagree.
 func _layout() -> Layout:
 	var grid_size := shown_size()
 	if grid_size.x == 0 or grid_size.y == 0:
 		return null
-	var top := _MARGIN * 2.0 + get_theme_default_font().get_height(get_theme_default_font_size())
-	var available := Vector2(size.x - _MARGIN * 2.0, size.y - top - _MARGIN)
+	var top := _grid_top()
+	var available := Vector2(size.x - (_MARGIN + grid_margin) * 2.0, size.y - top - _MARGIN - grid_margin)
 	var layout := Layout.new()
 	# Whole pixels per cell, so the grid stays crisp.
 	layout.cell_px = maxi(1, floori(minf(available.x / grid_size.x, available.y / grid_size.y)))
 	layout.origin = Vector2(floorf((size.x - grid_size.x * layout.cell_px) / 2.0), top)
 	return layout
+
+
+## The top edge of the grid: below the title and grid_margin.
+func _grid_top() -> float:
+	return _MARGIN * 2.0 + get_theme_default_font().get_height(get_theme_default_font_size()) + grid_margin
 
 
 func _listen(on: bool) -> void:

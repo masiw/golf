@@ -153,7 +153,7 @@ Don't edit them by hand.
 | `holes/hole_NN.tres` | Hole data. Each `courses/course_NN.tres` lists its holes in order |
 | `courses/course_list.tres` | The courses in playing order; the game starts on the first |
 | `ui/theme.tres` | Global UI theme (set in project settings) |
-| `addons/course_tool/` | Course tool, an editor plugin that never ships: `plugin.cfg`, `plugin.gd` (the Course tab, wiring only, plus the editor's save and quit hooks), `hole_panel.gd` (the tab: palette, resize, par and Save above the view; tracks unsaved holes and saves them), `hole_view.gd` (view of the selected hole, tiles drawn with `TileDrawing`; painting with the mouse), `hole_edit.gd` (static editing rules on rows: paint, stroke line, add and remove rows and columns) |
+| `addons/course_tool/` | Course tool, an editor plugin that never ships: `plugin.cfg`, `plugin.gd` (the Course tab, wiring only, plus the editor's save and quit hooks), `hole_panel.gd` (the tab: palette, par and Save left of the view, resize buttons around the grid; tracks unsaved holes and saves them), `hole_view.gd` (view of the selected hole, tiles drawn with `TileDrawing`; painting with the mouse), `hole_edit.gd` (static editing rules on rows: paint, stroke line, add and remove rows and columns) |
 | `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites (`test_export_presets.gd` checks that every export preset leaves out the course tool) |
 | `tools/` | `run_tests.sh` (test runner), `issue_status.sh` (moves an issue on the project board) |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
