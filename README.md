@@ -8,7 +8,7 @@ lock the direction, then the power. 18 holes with trees, water, bunkers and roug
 ## Development
 
 - Open `project.godot` in Godot 4.7.
-- Course tool: selecting a hole file in the editor shows it in the Course tab, next to 2D, 3D and Script. It is a developer tool and never ships with the game.
+- Course tool: selecting a hole file in the editor shows it in the Course tab, next to 2D, 3D and Script. There you paint tiles, add or remove rows and columns, set par and save the hole file (the editor's own save saves edited holes too). It is a developer tool and never ships with the game.
 - Tests: set `GODOT` to the Godot console executable, then run `tools/run_tests.sh` (Git Bash on Windows). GitHub Actions runs them on every push, and a pull request can only merge once they pass.
 - Game rules: specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec) in [openspec/specs](openspec/specs). Install the CLI with `npm install -g @fission-ai/openspec`.
 - Architecture, workflow, conventions and review rules: see [AGENTS.md](AGENTS.md).

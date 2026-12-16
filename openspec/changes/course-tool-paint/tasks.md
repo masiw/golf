@@ -20,7 +20,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 Update `README.md`'s Course tool line (it paints tiles, resizes the grid, sets par and saves the hole file), `AGENTS.md` (the `addons/course_tool/` layout row: `plugin.gd` also saves, plus `hole_panel.gd` and `hole_edit.gd`; "read-only for now" in "Hole files"; the `tests/` row if it lists suites), and the Purpose of `openspec/specs/course-tool/spec.md` (it shows and edits holes; courses come later). Confirm `todo.md` stays unticked (#27 to #29 are open) and `docs/` needs no change (only `docs/vision.md`, never edited), and say so in the PR description
+- [x] 4.1 Update `README.md`'s Course tool line (it paints tiles, resizes the grid, sets par and saves the hole file), `AGENTS.md` (the `addons/course_tool/` layout row: `plugin.gd` also saves, plus `hole_panel.gd` and `hole_edit.gd`; "read-only for now" in "Hole files"; the `tests/` row if it lists suites), and the Purpose of `openspec/specs/course-tool/spec.md` (it shows and edits holes; courses come later). Confirm `todo.md` stays unticked (#27 to #29 are open) and `docs/` needs no change (only `docs/vision.md`, never edited), and say so in the PR description
 
 ## 5. Final check
 
