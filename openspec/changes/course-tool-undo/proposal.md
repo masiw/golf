@@ -50,9 +50,10 @@ None.
 
 ## Impact
 
-- `addons/course_tool/`: `hole_panel.gd` records each edit as one undo step (resize, par) and takes the undo history it
-  writes to from outside; `hole_view.gd` reports a finished stroke with the rows before and after it, instead of
-  marking each painted cell; `plugin.gd` hands the editor's undo history to the panel.
+- `addons/course_tool/`: `hole_panel.gd` records each edit as one undo step (stroke, resize, par) and takes the undo
+  history it writes to from outside; `hole_view.gd` also reports a finished stroke with the rows before and after it,
+  while it still reports every painted change at once, so a stroke in progress already marks the hole unsaved;
+  `plugin.gd` hands the editor's undo history to the panel.
 - Tests: the panel and view suites get tests for undo and redo through a plain undo history, since the test run has no
   editor.
 - No change to `scripts/`, hole files or the game.
