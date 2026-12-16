@@ -2,8 +2,8 @@
 
 ## 1. Editing rules
 
-- [ ] 1.1 Create `addons/course_tool/hole_edit.gd` (`@tool`, `extends RefCounted`, static functions only, no `class_name`; see design.md): `FILL`, `MAX_SIZE`, `paint`, `line` (Bresenham, both ends included), `add_row`, `remove_row`, `add_column`, `remove_column`. Each returns new rows and leaves its input unchanged; column changes pad short rows with `FILL` first; limits and cells without a tile return the rows unchanged; adding to a hole with no rows gives one `FILL` tile. Verify the `.gd.uid` file is created by the next `tools/run_tests.sh` run
-- [ ] 1.2 Add `tests/test_course_tool_edit.gd` covering the scenarios of "Resizing the grid" (top/bottom rows, left/right columns, ragged rows, smallest and largest size, no rows) and the rules behind "Painting tiles" (one cell, unknown character, same type gives equal rows, cell past a short row or outside the grid unchanged, `line` in all eight directions and for a single cell). Verify with `tools/run_tests.sh course_tool_edit`
+- [x] 1.1 Create `addons/course_tool/hole_edit.gd` (`@tool`, `extends RefCounted`, static functions only, no `class_name`; see design.md): `FILL`, `MAX_SIZE`, `paint`, `line` (Bresenham, both ends included), `add_row`, `remove_row`, `add_column`, `remove_column`. Each returns new rows and leaves its input unchanged; column changes pad short rows with `FILL` first; limits and cells without a tile return the rows unchanged; adding to a hole with no rows gives one `FILL` tile. Verify the `.gd.uid` file is created by the next `tools/run_tests.sh` run
+- [x] 1.2 Add `tests/test_course_tool_edit.gd` covering the scenarios of "Resizing the grid" (top/bottom rows, left/right columns, ragged rows, smallest and largest size, no rows) and the rules behind "Painting tiles" (one cell, unknown character, same type gives equal rows, cell past a short row or outside the grid unchanged, `line` in all eight directions and for a single cell). Verify with `tools/run_tests.sh course_tool_edit`
 
 ## 2. Painting in the view
 
