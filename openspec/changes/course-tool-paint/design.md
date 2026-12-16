@@ -67,8 +67,9 @@ non-empty and without `::`), `save(hole) -> Error` (`ResourceSaver.save(hole)`) 
 
 ### Editor save hooks in the plugin
 `plugin.gd` overrides `_save_external_data()` → `panel.save_all()`, and `_get_unsaved_status(for_scene)`: for an empty
-`for_scene` (closing the editor) it returns a message listing the unsaved holes' paths, otherwise "" (holes belong to no
-scene). The editor shows its save/discard dialog and calls `_save_external_data()` on save. Neither runs at import or
+`for_scene` (closing the editor) it returns `panel.unsaved_status()`, otherwise "" (holes belong to no scene). That
+message lists every unsaved hole: those with a file of their own by path, to be saved, and the others by path or name,
+as ones the tool cannot save, so their edits are never dropped without a warning. The editor shows its save/discard dialog and calls `_save_external_data()` on save. Neither runs at import or
 export, so the headless rule holds. Checked by hand.
 
 ### Tests

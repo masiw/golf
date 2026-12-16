@@ -59,11 +59,8 @@ func _save_external_data() -> void:
 
 
 ## Holes belong to no scene, so they only count when the editor is closing (an empty `for_scene`).
-## A message makes the editor ask whether to save them first.
+## A message makes the editor ask whether to save them first. It also names holes the tool cannot save.
 func _get_unsaved_status(for_scene: String) -> String:
 	if _panel == null or not for_scene.is_empty():
 		return ""
-	var paths := _panel.unsaved_paths()
-	if paths.is_empty():
-		return ""
-	return "Save changes to these holes before closing?\n%s" % "\n".join(paths)
+	return _panel.unsaved_status()

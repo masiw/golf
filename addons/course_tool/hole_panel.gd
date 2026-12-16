@@ -170,13 +170,27 @@ func save_all() -> void:
 			save(a_hole)
 
 
-## The files of the unsaved holes that can be saved.
-func unsaved_paths() -> PackedStringArray:
-	var paths := PackedStringArray()
+## What the editor asks before closing with unsaved holes, or "" with none. Lists every unsaved hole: those
+## with a file of their own by path (saving writes them), the others by path or name, as ones the tool
+## cannot save, so their edits are not lost without a warning.
+func unsaved_status() -> String:
+	var saveable := PackedStringArray()
+	var others := PackedStringArray()
 	for a_hole: HoleData in _unsaved:
 		if can_save(a_hole):
-			paths.append(a_hole.resource_path)
-	return paths
+			saveable.append(a_hole.resource_path)
+		else:
+			others.append(a_hole.resource_path if not a_hole.resource_path.is_empty() else a_hole.hole_name)
+	if saveable.is_empty() and others.is_empty():
+		return ""
+	var lines := PackedStringArray()
+	if not saveable.is_empty():
+		lines.append("Save changes to these holes before closing?")
+		lines.append_array(saveable)
+	if not others.is_empty():
+		lines.append("These holes have unsaved changes that the course tool cannot save, as they are not files of their own:")
+		lines.append_array(others)
+	return "\n".join(lines)
 
 
 func _resize_edit(side: String, add: bool) -> Callable:

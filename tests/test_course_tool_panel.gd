@@ -166,7 +166,9 @@ func test_hole_without_a_file_of_its_own() -> void:
 	assert_eq(hole.rows, PackedStringArray(["GR"]), "can be edited")
 	assert_true(panel.save_button.disabled, "still no Save after an edit")
 	assert_eq(panel.save(hole), ERR_FILE_BAD_PATH)
-	assert_eq(panel.unsaved_paths(), PackedStringArray(), "not listed for the editor's save")
+	var status := panel.unsaved_status()
+	assert_true(status.contains("Hole") and status.contains("cannot save"), "closing warns, by name: %s" % status)
+	assert_false(status.contains("Save changes"), "not offered for saving")
 	var embedded := _hole("Embedded", ["RR"])
 	embedded.resource_path = "res://courses/course_01.tres::HoleData_1"
 	assert_false(panel.can_save(embedded), "part of another file")
@@ -181,7 +183,8 @@ func test_saving_a_hole() -> void:
 	_paint(panel, Vector2i(1, 1), TileKind.Type.HOLE)
 	panel.resize_buttons[&"add_top"].pressed.emit()
 	panel.par_buttons[3].pressed.emit()
-	assert_eq(panel.unsaved_paths(), PackedStringArray([SAVE_PATH]), "listed for the editor's save")
+	assert_true(panel.unsaved_status().contains("Save changes to these holes before closing?\n" + SAVE_PATH),
+			"closing asks to save it")
 	panel.save_button.pressed.emit()
 	var saved: HoleData = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
 	DirAccess.remove_absolute(SAVE_PATH)
@@ -236,3 +239,27 @@ func test_resize_buttons_sit_around_the_grid() -> void:
 		panel.resize_buttons[&"add_right"].pressed.emit()
 	assert_true(panel.palette_buttons[TileKind.Type.TEE].get_global_rect().end.x <= panel.view.get_global_rect().position.x,
 			"palette left of the hole")
+
+
+func test_closing_warns_about_every_unsaved_hole() -> void:
+	var panel := _panel(_hole("Clean", ["RR"]))
+	assert_eq(panel.unsaved_status(), "", "no warning with nothing unsaved")
+	var embedded := _hole("Embedded", ["RR"])
+	embedded.resource_path = "res://courses/course_01.tres::HoleData_1"
+	panel.hole = embedded
+	_paint(panel, Vector2i(0, 0), TileKind.Type.GREEN)
+	var status := panel.unsaved_status()
+	assert_true(status.contains("cannot save"), "warns about a hole the tool cannot save: %s" % status)
+	assert_true(status.contains(embedded.resource_path), "named by its path")
+	var with_file := _hole("With file", ["RR"])
+	with_file.take_over_path(SAVE_PATH)
+	panel.hole = with_file
+	_paint(panel, Vector2i(1, 0), TileKind.Type.GREEN)
+	status = panel.unsaved_status()
+	assert_true(status.contains("Save changes to these holes before closing?\n" + SAVE_PATH), "asks to save: %s" % status)
+	assert_true(status.contains(embedded.resource_path), "still names the embedded hole")
+	panel.save_all()
+	DirAccess.remove_absolute(SAVE_PATH)
+	status = panel.unsaved_status()
+	assert_false(status.contains(SAVE_PATH), "saved hole no longer listed")
+	assert_true(status.contains(embedded.resource_path), "the embedded hole is still unsaved")
