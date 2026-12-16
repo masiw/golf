@@ -429,3 +429,120 @@ func test_edit_while_a_stroke_is_held_comes_after_the_stroke() -> void:
 	assert_eq(hole.rows, PackedStringArray(["BR"]), "then the resize")
 	_history(panel).undo()
 	assert_eq(hole.rows, PackedStringArray(["RR"]), "then the stroke: no paint left")
+
+
+# Showing the hole's problems: the checks list HoleCheck.problems, the course check's own words and order.
+
+## The checks' text for the problems `HoleCheck.problems` finds in `hole` now.
+func _expected_checks(hole: HoleData) -> String:
+	var problems := HoleCheck.problems(hole)
+	return HolePanel.PASSES if problems.is_empty() else "\n".join(problems)
+
+
+func test_checks_of_a_valid_hole() -> void:
+	var panel := _panel(_hole("Valid", ["EF", "GH"]))
+	assert_eq(panel.check_label.text, HolePanel.PASSES)
+	assert_eq(panel.check_heading.text, "Checks")
+
+
+func test_checks_with_no_hole() -> void:
+	var panel := _panel(null)
+	assert_eq(panel.check_label.text, "")
+	assert_eq(panel.check_heading.text, "")
+	panel.hole = _hole("Valid", ["EF", "GH"])
+	panel.hole = null
+	assert_eq(panel.check_label.text, "", "emptied again")
+	assert_eq(panel.check_heading.text, "", "emptied again")
+
+
+func test_checks_of_a_broken_hole() -> void:
+	var hole := _hole("Broken", ["FHG", "RHG"], 0)
+	var panel := _panel(hole)
+	var lines := panel.check_label.text.split("\n")
+	assert_eq(lines, PackedStringArray(["par 0 is outside 3-5", "no tee (E)", "2 cups (H), expected 1"]))
+	assert_false(panel.check_label.text.contains(HolePanel.PASSES), "does not pass")
+	assert_eq(panel.check_heading.text, "Checks: 3 problems")
+
+
+func test_checks_match_the_course_check() -> void:
+	var broken: Array[HoleData] = [
+		_hole("Par too low", ["EF", "GH"], 2),
+		_hole("Par too high", ["EF", "GH"], 6),
+		_hole("No rows", [], 4),
+		_hole("No rows, no par", [], 0),
+		_hole("Rows of different widths", ["EFF", "GH"]),
+		_hole("Unknown characters", ["EQ", "G?H"]),
+		_hole("No tee", ["FF", "GH"]),
+		_hole("No cup", ["EF", "GG"]),
+		_hole("Two cups", ["EH", "GH"]),
+		_hole("No green next to the cup", ["EF", "FH"]),
+		_hole("Everything", ["Q", "HH", "R"], 9),
+	]
+	var panel := _panel(null)
+	for hole in broken:
+		panel.hole = hole
+		assert_false(HoleCheck.problems(hole).is_empty(), "%s is broken" % hole.hole_name)
+		assert_eq(panel.check_label.text, _expected_checks(hole), hole.hole_name)
+	var list: CourseList = load("res://courses/course_list.tres")
+	for course in list.courses:
+		for hole in course.holes:
+			panel.hole = hole
+			assert_eq(panel.check_label.text, _expected_checks(hole), "%s: %s" % [course.course_name, hole.hole_name])
+
+
+func test_painting_fixes_a_problem() -> void:
+	var hole := _hole("No tee", ["FF", "GH"])
+	var panel := _panel(hole)
+	assert_eq(panel.check_label.text, "no tee (E)")
+	_stroke(panel, [Vector2i(1, 0), Vector2i(0, 0)], TileKind.Type.TEE, false)
+	assert_eq(hole.rows, PackedStringArray(["EE", "GH"]), "painted, button still held")
+	assert_eq(panel.check_label.text, HolePanel.PASSES, "passes before the release")
+	panel.view.end_stroke()
+
+
+func test_undo_brings_a_problem_back() -> void:
+	var hole := _hole("No tee", ["FF", "GH"])
+	var panel := _panel(hole)
+	_paint(panel, Vector2i(0, 0), TileKind.Type.TEE)
+	assert_eq(panel.check_label.text, HolePanel.PASSES)
+	_history(panel).undo()
+	assert_eq(panel.check_label.text, "no tee (E)", "missing tee shown again")
+	_history(panel).redo()
+	assert_eq(panel.check_label.text, HolePanel.PASSES, "and gone after redo")
+
+
+func test_resizing_and_par_change_the_problems() -> void:
+	var hole := _hole("Ragged", ["EFF", "GH"])
+	var panel := _panel(hole)
+	assert_true(panel.check_label.text.contains("row 1 is 2 wide, expected 3"), panel.check_label.text)
+	panel.resize_buttons[&"add_left"].pressed.emit()
+	assert_eq(hole.rows, PackedStringArray(["REFF", "RGHR"]), "rows evened out")
+	assert_false(panel.check_label.text.contains("wide"), "no row width problem: %s" % panel.check_label.text)
+	hole.par = 0
+	assert_true(panel.check_label.text.contains("par 0 is outside 3-5"), panel.check_label.text)
+	panel.par_buttons[4].pressed.emit()
+	assert_false(panel.check_label.text.contains("par"), "no par problem: %s" % panel.check_label.text)
+	assert_eq(panel.check_label.text, _expected_checks(hole))
+
+
+func test_hole_changed_elsewhere() -> void:
+	var hole := _hole("Valid", ["EF", "GH"])
+	var panel := _panel(hole)
+	assert_eq(panel.check_label.text, HolePanel.PASSES)
+	hole.rows = PackedStringArray(["EF", "GG"])
+	assert_eq(panel.check_label.text, "0 cups (H), expected 1", "missing cup shown")
+
+
+func test_saving_a_broken_hole() -> void:
+	var hole := _hole("Broken", ["RRR", "RRR"], 4)
+	hole.take_over_path(SAVE_PATH)
+	var panel := _panel(hole)
+	_paint(panel, Vector2i(1, 1), TileKind.Type.TREES)
+	var problems := panel.check_label.text
+	assert_true(problems.contains("no tee (E)"), problems)
+	assert_eq(panel.save(hole), OK, "saved")
+	var saved: HoleData = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
+	DirAccess.remove_absolute(SAVE_PATH)
+	assert_true(saved != null and saved.rows == PackedStringArray(["RRR", "RTR"]), "written as any hole")
+	assert_false(panel.is_unsaved(hole), "no longer unsaved")
+	assert_eq(panel.check_label.text, problems, "problems still shown")
