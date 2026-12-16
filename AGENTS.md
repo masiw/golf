@@ -70,7 +70,7 @@ Every commit message follows [Conventional Commits](https://www.conventionalcomm
 ### Specs (OpenSpec)
 
 `openspec/specs/<capability>/spec.md` is the source of truth for how the game behaves: `hole-format`,
-`clubs`, `aiming-and-swing`, `shot-resolution`, `scoring`. Each requirement has WHEN/THEN scenarios.
+`clubs`, `aiming-and-swing`, `shot-resolution`, `scoring`, and for the developer tools that have one: `course-tool`. Each requirement has WHEN/THEN scenarios.
 Exact balance values (ranges, multipliers, speeds, timings) stay in the code tables, not in specs.
 Project context and artifact rules for OpenSpec are in `openspec/config.yaml`.
 
