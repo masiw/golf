@@ -23,8 +23,8 @@
 ## 5. Final check
 
 - [x] 5.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
-- [ ] 5.2 Manual check in the editor ("Undo and redo in the editor", "Saving with the editor", "Closing after saving in the course tool", "Editing after undoing past the editor's save"), on a copy of a hole: paint a fast stroke, add a row, set par, then Ctrl+Z three times and Ctrl+Shift+Z three times, with a scene open and with none; each is one step, the tab follows, the Output panel shows "Global Undo: ..." and no errors. Do the same on a new HoleData made in the inspector and not saved (no "history mismatch" error). Save with the tab's Save and close the editor: it does not ask. Edit again and close: it asks with the tool's message. Then "Editing after undoing past the editor's save": paint, Ctrl+S, Ctrl+Z, paint again, the tab's Save, close: the editor asks its own question, and saving there closes it with the hole's file as painted. Restore the hole afterwards
-- [ ] 5.3 Manual check that the game is unchanged: play the first hole once
+- [x] 5.2 Manual check in the editor ("Undo and redo in the editor", "Saving with the editor", "Closing after saving in the course tool", "Editing after undoing past the editor's save"), on a copy of a hole: paint a fast stroke, add a row, set par, then Ctrl+Z three times and Ctrl+Shift+Z three times, with a scene open and with none; each is one step, the tab follows, the Output panel shows "Global Undo: ..." and no errors. Do the same on a new HoleData made in the inspector and not saved (no "history mismatch" error). Save with the tab's Save and close the editor: it does not ask. Edit again and close: it asks with the tool's message. Then "Editing after undoing past the editor's save": paint, Ctrl+S, Ctrl+Z, paint again, the tab's Save, close: the editor asks its own question, and saving there closes it with the hole's file as painted. Restore the hole afterwards
+- [x] 5.3 Manual check that the game is unchanged: play the first hole once
 
 ## Workflow follow-up
 
