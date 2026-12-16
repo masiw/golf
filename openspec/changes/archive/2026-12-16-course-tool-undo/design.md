@@ -91,8 +91,9 @@ recorded step only adds the undo and redo calls that mark the hole again later. 
 without execute, and does not need to.
 
 A stroke ends when the button is released, when a motion arrives without the button (released outside the view), when
-the view is given another hole, and when the view leaves the tree. The last two record the stroke for the hole that was
-painted, so a stroke is never lost from the history.
+the view is given another hole, when the view leaves the tree, and before the panel records a resize or par chosen
+while the button is held (from the keyboard), so the stroke keeps its own step before that edit. The view's change of
+hole and leaving the tree record the stroke for the hole that was painted, so a stroke is never lost from the history.
 
 *Alternative:* one action per painted cell, merged with `MERGE_ENDS`. Merging joins consecutive actions of the same
 name, so two strokes in a row would become one step; rejected.
