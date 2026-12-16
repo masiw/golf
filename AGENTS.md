@@ -96,6 +96,9 @@ An OpenSpec change is one branch and one PR, in this order:
    The user applies the change once they have read the proposal and agree with it.
    The tasks include updating the documentation the change affects (see "Documentation in an OpenSpec change" below).
 2. `/openspec-apply-change` moves the issue to *In progress*, then implements the tasks. Commit as usual (`feat: …`, `test: …`).
+   The PR now carries the implementation too, so rename it from `docs(spec): propose <name>` to a title of the type
+   the change is (usually `feat`, sometimes `fix`), saying what it does, and rewrite its description to cover the
+   proposal and the implementation, keeping `Closes #N`. The branch keeps its name.
    Every added or modified scenario gets a test, unless the scenario says it needs a manual check.
    Update the documentation in the same PR, with `docs: …` commits. When every task is done and the docs
    check passes, mark the PR ready for review (`gh pr ready`) and move the issue to *In review*.
@@ -153,7 +156,7 @@ Don't edit them by hand.
 | `holes/hole_NN.tres` | Hole data. Each `courses/course_NN.tres` lists its holes in order |
 | `courses/course_list.tres` | The courses in playing order; the game starts on the first |
 | `ui/theme.tres` | Global UI theme (set in project settings) |
-| `addons/course_tool/` | Course tool, an editor plugin that never ships: `plugin.cfg`, `plugin.gd` (the Course tab, wiring only, plus the editor's save and quit hooks; hands the editor's undo history to the panel), `hole_panel.gd` (the tab: palette, par and Save left of the view, resize buttons around the grid; records each edit as an undo step, tracks unsaved holes and saves them), `hole_view.gd` (view of the selected hole, tiles drawn with `TileDrawing`; painting with the mouse, reporting each finished stroke), `hole_edit.gd` (static editing rules on rows: paint, stroke line, add and remove rows and columns) |
+| `addons/course_tool/` | Course tool, an editor plugin that never ships: `plugin.cfg`, `plugin.gd` (the Course tab, wiring only, plus the editor's save and quit hooks; hands the editor's undo history to the panel), `hole_panel.gd` (the tab: palette, par, the hole checks (`HoleCheck.problems`) and Save left of the view, resize buttons around the grid; records each edit as an undo step, tracks unsaved holes and saves them), `hole_view.gd` (view of the selected hole, tiles drawn with `TileDrawing`; painting with the mouse, reporting each finished stroke), `hole_edit.gd` (static editing rules on rows: paint, stroke line, add and remove rows and columns) |
 | `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites (`test_export_presets.gd` checks that every export preset leaves out the course tool) |
 | `tools/` | `run_tests.sh` (test runner), `issue_status.sh` (moves an issue on the project board) |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
@@ -170,7 +173,7 @@ In code, `HoleData.rows` is a `PackedStringArray`, one string per row, top to bo
 with characters mapped by `TileKind.CHAR_TO_TYPE`. Existing holes are 10 wide and 12, 16 or 22 tall.
 The grid edge is the course boundary, so holes need no border of `X` tiles; `X` may still be used anywhere in a hole.
 Hole `.tres` files are plain text and may be edited by hand. Selecting one in the editor shows it in the Course tab
-(the course tool), which paints tiles, resizes the grid, sets par and saves the file. Every hole file states its `par`: its default, 0,
+(the course tool), which paints tiles, resizes the grid, sets par, lists the hole's problems as you edit and saves the file. Every hole file states its `par`: its default, 0,
 fails the course check, so the editor never leaves it out when it saves. To add a hole, create the file and add it
 to its course, `courses/course_NN.tres` (an `ext_resource` entry plus the `holes` array).
 To add a course, create its file the same way and add it to `courses/course_list.tres` (an `ext_resource`
