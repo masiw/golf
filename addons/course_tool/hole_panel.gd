@@ -70,8 +70,13 @@ var _own_undo_redo := UndoRedo.new()
 
 func _init() -> void:
 	undo_redo = _own_undo_redo
+	# The sidebar scrolls, so a long list of problems never pushes Save out of reach or grows the tab.
+	var sidebar_scroll := ScrollContainer.new()
+	sidebar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(sidebar_scroll)
 	var sidebar := VBoxContainer.new()
-	add_child(sidebar)
+	sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sidebar_scroll.add_child(sidebar)
 
 	sidebar.add_child(_heading("Paint"))
 	var palette_grid := GridContainer.new()

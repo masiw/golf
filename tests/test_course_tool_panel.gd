@@ -546,3 +546,17 @@ func test_saving_a_broken_hole() -> void:
 	assert_true(saved != null and saved.rows == PackedStringArray(["RRR", "RTR"]), "written as any hole")
 	assert_false(panel.is_unsaved(hole), "no longer unsaved")
 	assert_eq(panel.check_label.text, problems, "problems still shown")
+
+
+func test_a_long_list_of_problems_scrolls() -> void:
+	var panel := _panel(_hole("Valid", ["EF", "GH"]))
+	var height := panel.get_combined_minimum_size().y
+	var rows: Array[String] = []
+	for y in 20:
+		rows.append("?".repeat(10))
+	panel.hole = _hole("Pasted in badly", rows)
+	assert_eq(panel.check_label.text.split("\n").size(), HoleCheck.problems(panel.hole).size(), "every problem listed")
+	assert_eq(panel.get_combined_minimum_size().y, height, "the tab grows no taller")
+	var scroll := panel.save_button.get_parent().get_parent() as ScrollContainer
+	assert_true(scroll != null and scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED,
+			"Save sits in a sidebar that scrolls")
