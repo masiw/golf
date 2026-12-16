@@ -305,4 +305,3 @@ func _lie() -> TileKind.Type:
 
 func _max_range() -> float:
 	return Clubs.max_range(club, _lie())
-
