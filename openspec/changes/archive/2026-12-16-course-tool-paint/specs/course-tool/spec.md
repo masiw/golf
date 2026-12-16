@@ -95,8 +95,8 @@ no larger than the tool's maximum size.
 #### Scenario: Columns even out rows of different widths
 - **GIVEN** a hole whose rows have different widths
 - **WHEN** a column is added or removed
-- **THEN** every row ends up one tile wider or narrower than the widest row was, short rows filled with rough at their end
-  first
+- **THEN** each row shorter than the widest row is first filled with rough at its end, up to the widest row's width
+- **AND** then every row gets one tile more, or one tile less, at the side where the column was added or removed
 
 #### Scenario: Smallest size
 - **WHEN** the hole has one row, or one column
