@@ -23,6 +23,7 @@ func _assert_cells_match(view: HoleView, rows: Array[String], message: String) -
 		for x in rows[y].length():
 			var cell := Vector2i(x, y)
 			assert_true(view.has_tile(cell), "%s: %s has a tile" % [message, cell])
+			assert_eq(view.cell_type(cell), TileKind.CHAR_TO_TYPE[rows[y][x]], "%s: type of %s" % [message, cell])
 			assert_eq(view.cell_color(cell), TileKind.COLORS[TileKind.CHAR_TO_TYPE[rows[y][x]]],
 					"%s: colour of %s" % [message, cell])
 
@@ -89,6 +90,7 @@ func test_rows_of_different_widths() -> void:
 	assert_eq(view.cell_color(Vector2i(1, 0)), TileKind.COLORS[TileKind.Type.TEE])
 	for cell in [Vector2i(2, 0), Vector2i(3, 0), Vector2i(1, 2), Vector2i(3, 2)]:
 		assert_false(view.has_tile(cell), "%s past the end of a short row" % cell)
+		assert_eq(view.cell_type(cell), HoleView.NO_TYPE, "type of %s past the end of a short row" % cell)
 	await _draw_frame()
 
 
@@ -96,6 +98,8 @@ func test_unknown_character() -> void:
 	var view := _view(_hole("Typo", ["XQE"]))
 	assert_true(view.has_tile(Vector2i(1, 0)))
 	assert_eq(view.cell_color(Vector2i(1, 0)), HoleView.UNKNOWN_COLOR)
+	assert_eq(view.cell_type(Vector2i(1, 0)), HoleView.NO_TYPE, "type of an unknown character")
+	assert_eq(view.cell_type(Vector2i(2, 0)), TileKind.Type.TEE)
 	for type: TileKind.Type in TileKind.COLORS:
 		assert_ne(HoleView.UNKNOWN_COLOR, TileKind.COLORS[type], "colour of %s" % TileKind.NAMES[type])
 	assert_eq(view.cell_color(Vector2i(2, 0)), TileKind.COLORS[TileKind.Type.TEE])

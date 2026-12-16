@@ -1,6 +1,7 @@
 @tool
 extends Control
-## The course tool's read-only view of one hole: its name, size and grid in tile colours.
+## The course tool's read-only view of one hole: its name, size and grid, with tiles drawn as the game
+## draws them (TileDrawing).
 ##
 ## Reads the rows itself rather than through HoleData's methods, so a hole that breaks the format
 ## (rows of different widths, unknown characters, no rows) is still shown as far as it goes.
@@ -8,6 +9,8 @@ extends Control
 
 ## For a character that is not a tile type. No tile type uses it.
 const UNKNOWN_COLOR := Color("ff00ff")
+## cell_type() of an unknown character or a cell without a tile.
+const NO_TYPE := -1
 const _BACKGROUND := Color("1d2229")
 const _EMPTY_CELL := Color("2b323b")
 const _TEXT := Color("e0e0e0")
@@ -75,6 +78,14 @@ func cell_color(cell: Vector2i) -> Color:
 	return TileKind.COLORS[TileKind.CHAR_TO_TYPE[c]]
 
 
+## The cell's TileKind.Type, or NO_TYPE for an unknown character or a cell without a tile.
+## Not through TileKind.from_char(), which turns unknown characters into out of bounds.
+func cell_type(cell: Vector2i) -> int:
+	if not has_tile(cell):
+		return NO_TYPE
+	return TileKind.CHAR_TO_TYPE.get(hole.rows[cell.y][cell.x], NO_TYPE)
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), _BACKGROUND)
 	if hole == null:
@@ -98,7 +109,13 @@ func _draw() -> void:
 	for y in grid_size.y:
 		for x in hole.rows[y].length():
 			var cell := Vector2i(x, y)
-			draw_rect(Rect2(origin + Vector2(cell * cell_px), Vector2(cell_px, cell_px)), cell_color(cell))
+			var rect := Rect2(origin + Vector2(cell * cell_px), Vector2(cell_px, cell_px))
+			var type := cell_type(cell)
+			if type == NO_TYPE:
+				draw_rect(rect, UNKNOWN_COLOR)
+			else:
+				TileDrawing.draw_tile(self, type as TileKind.Type, rect)
+	TileDrawing.draw_grid_lines(self, Rect2(origin, grid_px), grid_size)
 
 
 func _listen(on: bool) -> void:
