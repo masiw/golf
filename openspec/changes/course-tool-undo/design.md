@@ -19,7 +19,8 @@ What Godot 4.7.2 does with undo (read in its source, `editor/editor_undo_redo_ma
   at the time. A different history for a later object of the same action logs "UndoRedo history mismatch".
 - The editor's undo (Ctrl+Z, in any main screen) undoes the newest action of the global history and the open scene's
   history. It refuses while a mouse button is held.
-- `create_action(..., mark_unsaved = false)` makes an action that does not make its history unsaved. Otherwise any
+- `create_action(..., mark_unsaved = false)` makes an action that does not make its history unsaved, with one
+  exception: committing any action after undoing past the editor's last save (see Risks). Otherwise any
   action in the global history makes the editor show `(*)` in its title and ask "Save modified resources before
   closing?" until the editor itself saves. That question comes before the plugins' `_get_unsaved_status`, so it
   would hide the tool's own message.
@@ -46,9 +47,15 @@ What Godot 4.7.2 does with undo (read in its source, `editor/editor_undo_redo_ma
 
 The panel gets an `undo_redo: Object`, either the editor's `EditorUndoRedoManager` (set by `plugin.gd` from
 `get_undo_redo()`) or a core `UndoRedo`, which the panel creates for itself when nothing is given. Tests use that
-default and call its `undo()` and `redo()`. The two classes share the calls the panel needs (`add_do_property`,
-`add_undo_property`, `add_do_method`, `add_undo_method`, `commit_action`) but not `create_action`'s arguments, so one
-small panel function starts an action for either.
+default and call its `undo()` and `redo()`. The two classes share `add_do_property`, `add_undo_property` and
+`commit_action`, but differ in two calls:
+
+- `create_action`: the editor's manager takes a context object and `mark_unsaved` (next decision), the core class does not.
+- `add_do_method` and `add_undo_method`: the core class takes a `Callable`, the editor's manager takes an object, a
+  method name and its arguments.
+
+So the panel has one small function per difference, each with a branch for either class: one starts an action, one
+adds the step's do and undo calls that mark its hole unsaved (next decisions). Everything else is the same code for both.
 
 *Alternative:* a wrapper class with one implementation per history. More code for two call sites; rejected.
 
@@ -75,8 +82,13 @@ such a hole too; writing it twice is harmless.
 
 The view keeps painting on every event as now and remembers the rows at the press. When the stroke ends, it emits one
 signal with the hole and the rows before and after, only if they differ. The panel turns that into an action with
-`rows` as do and undo property and commits it with `commit_action(false)`, as the change is already in place. Because
-the do methods do not run on such a commit, the panel marks the hole unsaved itself, as `edited` does now.
+`rows` as do and undo property and commits it with `commit_action(false)`, as the change is already in place.
+
+Marking unsaved stays separate from recording the step. The view keeps emitting `edited` on every event that changes
+the rows, and the panel keeps marking the hole unsaved on it, as now. So a stroke still in progress already counts as an
+unsaved edit: closing the editor before the button is released still asks, and the editor's save still writes it. The
+recorded step only adds the undo and redo calls that mark the hole again later. Its do call does not run on a commit
+without execute, and does not need to.
 
 A stroke ends when the button is released, when a motion arrives without the button (released outside the view), when
 the view is given another hole, and when the view leaves the tree. The last two record the stroke for the hole that was
@@ -98,6 +110,13 @@ say what was done, as the editor shows them in its log: "Paint tiles", "Add row 
 - [The plugin is disabled or reloaded while its steps are in the history] → The steps' mark methods point to a freed
   panel; the history skips calls to freed objects, and the property steps still undo the hole. The unsaved mark is lost
   with the panel anyway. Acceptable for a developer tool.
+- [Undoing past the editor's own save, then editing again] → The editor marks a history unsaved for good when a new
+  action is committed after an undo past its saved point, whatever `mark_unsaved` says (`commit_action`): that save can
+  no longer be reached. After paint, editor save, undo, paint again and the tool's Save, the editor then shows `(*)` and
+  asks its own "Save modified resources before closing?" although every hole is saved. Scripts cannot mark the
+  history saved, and clearing it (`clear_history`) would also throw away undo steps and unsaved marks of other
+  edits, so we accept it. The question is a false alarm, not a lost edit: saving writes the holes again, and the next
+  save by the editor clears it. The spec states it in its own scenario, and the manual check runs the sequence.
 - [The editor writes a hole that the tool would also write] → Two writes of the same content; harmless.
 - [Undo of a hole that is no longer shown] → The step changes that hole and its own `changed` signal; the view only
   follows the shown hole, so nothing on screen changes. Covered by a scenario.

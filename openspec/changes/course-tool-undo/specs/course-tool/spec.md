@@ -87,8 +87,21 @@ holes SHALL ask first. A hole that is not a file of its own can be edited but no
 - **THEN** saving writes those holes to their files, and closing first asks whether to save them
 - **AND** this needs a manual check in the editor
 
+#### Scenario: Unfinished stroke counts as unsaved
+- **GIVEN** a hole with no unsaved edits
+- **WHEN** a stroke has changed a cell and the button is still held
+- **THEN** the course tool shows the hole as unsaved, and closing the editor would ask to save it
+
 #### Scenario: Closing after saving in the course tool
 - **GIVEN** holes edited in the course tool, and every one of them saved with the course tool's Save
+- **AND** no edit was undone past the last save of the project in the editor and then followed by a new edit
 - **WHEN** the editor is closed, with no other unsaved changes
 - **THEN** it closes without asking to save
+- **AND** this needs a manual check in the editor
+
+#### Scenario: Editing after undoing past the editor's save
+- **GIVEN** a hole was edited in the course tool, the project saved in the editor, that edit undone and a new edit made
+- **WHEN** the hole is saved with the course tool's Save and the editor is closed
+- **THEN** the editor asks whether to save modified resources, as its history can no longer return to its last save
+- **AND** saving there closes the editor and loses no edit
 - **AND** this needs a manual check in the editor
