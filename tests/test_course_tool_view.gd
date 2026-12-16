@@ -249,3 +249,21 @@ func test_every_tile_type_can_be_painted() -> void:
 		_press(view, Vector2i(0, 0))
 		_press(view, Vector2i(0, 0), false)
 		assert_eq(view.cell_type(Vector2i(0, 0)), type, TileKind.NAMES[type])
+
+
+func test_stroke_leaving_and_reentering_the_grid() -> void:
+	var hole := _hole("Hole", ["RRR", "RRR", "RRR"])
+	var view := _view(hole)
+	view.paint_type = TileKind.Type.BUNKER
+	_press(view, Vector2i(0, 0))
+	# Out past the top-left corner, through (-1, -1), and back in with the button still held.
+	_move(view, Vector2i(-1, -1))
+	assert_eq(hole.rows, PackedStringArray(["BRR", "RRR", "RRR"]), "nothing painted off the grid")
+	_move(view, Vector2i(1, 1))
+	_move(view, Vector2i(2, 1))
+	assert_eq(hole.rows, PackedStringArray(["BRR", "RBB", "RRR"]), "painting goes on back on the grid")
+	# Out past the right edge and back in further down: the line between is painted where it crosses the grid.
+	_move(view, Vector2i(4, 1))
+	_move(view, Vector2i(2, 2))
+	assert_eq(hole.rows, PackedStringArray(["BRR", "RBB", "RRB"]), "re-entered from the right")
+	_press(view, Vector2i(2, 2), false)

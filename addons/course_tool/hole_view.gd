@@ -30,7 +30,7 @@ var hole: HoleData:
 		_listen(false)
 		hole = value
 		_listen(is_inside_tree())
-		_stroke_cell = _NO_CELL
+		_stroking = false
 		queue_redraw()
 
 ## The tile type pressing on a cell paints.
@@ -48,8 +48,11 @@ var grid_margin := 0.0:
 		grid_margin = value
 		queue_redraw()
 
-## The last cell of the stroke being painted, or _NO_CELL when the left button is not held.
-var _stroke_cell := _NO_CELL
+## Whether a stroke is being painted: the left button was pressed on a cell and is still held.
+## Kept apart from _stroke_cell, which may be any cell off the grid, _NO_CELL's (-1, -1) included.
+var _stroking := false
+## The cell under the pointer at the last event of the stroke.
+var _stroke_cell := Vector2i.ZERO
 
 
 ## Where the grid is drawn: its top-left corner and the pixels per cell.
@@ -149,19 +152,20 @@ func _gui_input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
 		if not button.pressed:
-			_stroke_cell = _NO_CELL
+			_stroking = false
 			return
 		var cell := cell_at(button.position)
 		if has_tile(cell):
+			_stroking = true
 			_stroke_cell = cell
 			_paint([cell])
 			accept_event()
 		return
 	var motion := event as InputEventMouseMotion
-	if motion != null and _stroke_cell != _NO_CELL:
+	if motion != null and _stroking:
 		if not (motion.button_mask & MOUSE_BUTTON_MASK_LEFT):
 			# The release happened outside the view.
-			_stroke_cell = _NO_CELL
+			_stroking = false
 			return
 		var cell := cell_at(motion.position)
 		if cell != _stroke_cell:
