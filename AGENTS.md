@@ -70,7 +70,7 @@ Every commit message follows [Conventional Commits](https://www.conventionalcomm
 ### Specs (OpenSpec)
 
 `openspec/specs/<capability>/spec.md` is the source of truth for how the game behaves: `hole-format`,
-`clubs`, `aiming-and-swing`, `shot-resolution`, `scoring`. Each requirement has WHEN/THEN scenarios.
+`clubs`, `aiming-and-swing`, `shot-resolution`, `scoring`, and for the developer tools that have one: `course-tool`. Each requirement has WHEN/THEN scenarios.
 Exact balance values (ranges, multipliers, speeds, timings) stay in the code tables, not in specs.
 Project context and artifact rules for OpenSpec are in `openspec/config.yaml`.
 
@@ -152,7 +152,8 @@ Don't edit them by hand.
 | `holes/hole_NN.tres` | Hole data. Each `courses/course_NN.tres` lists its holes in order |
 | `courses/course_list.tres` | The courses in playing order; the game starts on the first |
 | `ui/theme.tres` | Global UI theme (set in project settings) |
-| `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites |
+| `addons/course_tool/` | Course tool, an editor plugin that never ships: `plugin.cfg`, `plugin.gd` (the Course tab, wiring only), `hole_view.gd` (read-only view of the selected hole) |
+| `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites (`test_export_presets.gd` checks that every export preset leaves out the course tool) |
 | `tools/` | `run_tests.sh` (test runner), `issue_status.sh` (moves an issue on the project board) |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
 | `.github/workflows/tests.yml` | CI: installs Godot on Linux and runs `tools/run_tests.sh` on every push |
@@ -167,7 +168,8 @@ The rules for holes are in `openspec/specs/hole-format/spec.md` and are checked 
 In code, `HoleData.rows` is a `PackedStringArray`, one string per row, top to bottom: `rows[y][x]`,
 with characters mapped by `TileKind.CHAR_TO_TYPE`. Existing holes are 10 wide and 12, 16 or 22 tall.
 The grid edge is the course boundary, so holes need no border of `X` tiles; `X` may still be used anywhere in a hole.
-Hole `.tres` files are plain text and may be edited by hand. Every hole file states its `par`: its default, 0,
+Hole `.tres` files are plain text and may be edited by hand. Selecting one in the editor shows it in the Course tab
+(the course tool, read-only for now). Every hole file states its `par`: its default, 0,
 fails the course check, so the editor never leaves it out when it saves. To add a hole, create the file and add it
 to its course, `courses/course_NN.tres` (an `ext_resource` entry plus the `holes` array).
 To add a course, create its file the same way and add it to `courses/course_list.tres` (an `ext_resource`
@@ -197,6 +199,11 @@ entry plus the `courses` array). The course tests fail for a course file that is
 - Rules live in static functions (`clubs.gd`, `shot_rules.gd`, `swing.gd`, `scoring.gd`, `hole_check.gd`) and are tested directly.
   Keep new rule logic there, not in `game.gd`. `tests/test_main_scene.gd` drives the scene only for flow
   (input, state changes, HUD text).
+- Enabled editor plugins also run during headless editor runs: the import in `tools/run_tests.sh` and CI, and exports.
+  So the course tool's `_enter_tree` only builds its UI: no file access, saving or playing there.
+  The test run itself (`-s res://tests/run_tests.gd`) doesn't load editor plugins.
+- Every export preset must exclude `addons/course_tool/*`, including the web preset when it is added.
+  `tests/test_export_presets.gd` checks it.
 - In tests, every engine or script error logged during a test fails that test. Don't "fix" a failure by hiding the error.
 
 ## Planned work (issues and `todo.md`)

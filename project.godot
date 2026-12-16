@@ -25,6 +25,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=1
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/course_tool/plugin.cfg")
+
 [gui]
 
 theme/custom="res://ui/theme.tres"

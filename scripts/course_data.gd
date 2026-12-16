@@ -1,3 +1,4 @@
+@tool
 class_name CourseData
 extends Resource
 ## A full course: the holes in playing order.
