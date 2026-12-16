@@ -96,6 +96,9 @@ An OpenSpec change is one branch and one PR, in this order:
    The user applies the change once they have read the proposal and agree with it.
    The tasks include updating the documentation the change affects (see "Documentation in an OpenSpec change" below).
 2. `/openspec-apply-change` moves the issue to *In progress*, then implements the tasks. Commit as usual (`feat: …`, `test: …`).
+   The PR now carries the implementation too, so rename it from `docs(spec): propose <name>` to a title of the type
+   the change is (usually `feat`, sometimes `fix`), saying what it does, and rewrite its description to cover the
+   proposal and the implementation, keeping `Closes #N`. The branch keeps its name.
    Every added or modified scenario gets a test, unless the scenario says it needs a manual check.
    Update the documentation in the same PR, with `docs: …` commits. When every task is done and the docs
    check passes, mark the PR ready for review (`gh pr ready`) and move the issue to *In review*.
