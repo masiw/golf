@@ -1,0 +1,210 @@
+extends "res://tests/gd_test.gd"
+## The course tool's panel: palette, resize and par buttons, unsaved marks and saving
+## (openspec/specs/course-tool). The editor's own save and quit are checked by hand.
+
+const HolePanel := preload("res://addons/course_tool/hole_panel.gd")
+const HoleEdit := preload("res://addons/course_tool/hole_edit.gd")
+const SAVE_PATH := "user://test_course_tool_panel_hole.tres"
+
+
+func _hole(hole_name: String, rows: Array[String], par := 4) -> HoleData:
+	var hole := HoleData.new()
+	hole.hole_name = hole_name
+	hole.par = par
+	hole.rows = PackedStringArray(rows)
+	return hole
+
+
+func _panel(hole: HoleData) -> HolePanel:
+	var panel: HolePanel = add_node(HolePanel.new())
+	panel.hole = hole
+	return panel
+
+
+## Paints one cell through the view, as a click would.
+func _paint(panel: HolePanel, cell: Vector2i, type: TileKind.Type) -> void:
+	panel.palette_buttons[type].pressed.emit()
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = true
+	event.position = panel.view.cell_center(cell)
+	panel.view._gui_input(event)
+	event.pressed = false
+	panel.view._gui_input(event)
+
+
+func test_every_tile_type_in_the_palette() -> void:
+	var panel := _panel(_hole("Hole", ["RR"]))
+	var pressed := 0
+	for type: TileKind.Type in TileKind.NAMES:
+		assert_true(panel.palette_buttons.has(type), TileKind.NAMES[type])
+	for type in panel.palette_buttons:
+		if panel.palette_buttons[type].button_pressed:
+			pressed += 1
+			assert_eq(panel.view.paint_type, type, "the selected type paints")
+	assert_eq(panel.palette_buttons.size(), TileKind.NAMES.size())
+	assert_eq(pressed, 1, "one type selected")
+	panel.palette_buttons[TileKind.Type.WATER].pressed.emit()
+	assert_eq(panel.view.paint_type, TileKind.Type.WATER)
+
+
+func test_painting_through_the_panel() -> void:
+	var hole := _hole("Hole", ["RRR"])
+	var panel := _panel(hole)
+	_paint(panel, Vector2i(2, 0), TileKind.Type.TREES)
+	assert_eq(hole.rows, PackedStringArray(["RRT"]))
+
+
+func test_resize_buttons_change_the_hole() -> void:
+	var hole := _hole("Hole", ["EF", "GH"])
+	var panel := _panel(hole)
+	var expected := {
+		&"add_top": ["RR", "EF", "GH"], &"remove_top": ["GH"],
+		&"add_bottom": ["EF", "GH", "RR"], &"remove_bottom": ["EF"],
+		&"add_left": ["REF", "RGH"], &"remove_left": ["F", "H"],
+		&"add_right": ["EFR", "GHR"], &"remove_right": ["E", "G"],
+	}
+	assert_eq(panel.resize_buttons.size(), expected.size())
+	for key: StringName in expected:
+		hole.rows = PackedStringArray(["EF", "GH"])
+		assert_false(panel.resize_buttons[key].disabled, "%s enabled" % key)
+		panel.resize_buttons[key].pressed.emit()
+		assert_eq(hole.rows, PackedStringArray(expected[key]), String(key))
+
+
+func test_resize_buttons_disabled_at_the_limits() -> void:
+	var hole := _hole("Hole", ["R"])
+	var panel := _panel(hole)
+	for key in [&"remove_top", &"remove_bottom", &"remove_left", &"remove_right"]:
+		assert_true(panel.resize_buttons[key].disabled, "%s disabled at 1 × 1" % key)
+		panel.resize_buttons[key].pressed.emit()
+	assert_eq(hole.rows, PackedStringArray(["R"]), "still 1 × 1")
+	assert_false(panel.is_unsaved(hole), "nothing changed")
+	var rows := PackedStringArray()
+	for y in HoleEdit.MAX_SIZE.y:
+		rows.append("R".repeat(HoleEdit.MAX_SIZE.x))
+	hole.rows = rows
+	for key in [&"add_top", &"add_bottom", &"add_left", &"add_right"]:
+		assert_true(panel.resize_buttons[key].disabled, "%s disabled at the largest size" % key)
+	for key in [&"remove_top", &"remove_bottom", &"remove_left", &"remove_right"]:
+		assert_false(panel.resize_buttons[key].disabled, "%s enabled at the largest size" % key)
+	hole.rows = PackedStringArray()
+	panel.resize_buttons[&"add_left"].pressed.emit()
+	assert_eq(hole.rows, PackedStringArray(["R"]), "no rows become one rough tile")
+
+
+func test_choosing_par() -> void:
+	var hole := _hole("Hole", ["R"], 4)
+	var panel := _panel(hole)
+	assert_eq(panel.par_label.text, "Par 4")
+	assert_true(panel.par_buttons[4].button_pressed, "par 4 chosen")
+	panel.par_buttons[5].pressed.emit()
+	assert_eq(hole.par, 5)
+	assert_true(panel.is_unsaved(hole), "marked unsaved")
+	assert_eq(panel.par_label.text, "Par 5")
+	for par in panel.par_buttons:
+		assert_eq(panel.par_buttons[par].button_pressed, par == 5, "par %d chosen" % par)
+
+
+func test_par_outside_the_range() -> void:
+	var hole := _hole("Hole", ["R"], 0)
+	var panel := _panel(hole)
+	assert_eq(panel.par_label.text, "Par 0")
+	for par in panel.par_buttons:
+		assert_false(panel.par_buttons[par].button_pressed, "par %d not chosen" % par)
+	assert_eq(hole.par, 0)
+	assert_false(panel.is_unsaved(hole))
+
+
+func test_edits_mark_the_hole_unsaved() -> void:
+	var painted := _hole("Painted", ["RR"])
+	var panel := _panel(painted)
+	assert_false(panel.is_unsaved(painted), "not unsaved when shown")
+	assert_false(panel.view.unsaved, "title not marked")
+	_paint(panel, Vector2i(0, 0), TileKind.Type.BUNKER)
+	assert_true(panel.is_unsaved(painted), "after painting")
+	assert_true(panel.view.unsaved, "title marked")
+
+	var resized := _hole("Resized", ["RR"])
+	panel.hole = resized
+	panel.resize_buttons[&"add_bottom"].pressed.emit()
+	assert_true(panel.is_unsaved(resized), "after resizing")
+
+	var par_set := _hole("Par", ["RR"], 3)
+	panel.hole = par_set
+	panel.par_buttons[4].pressed.emit()
+	assert_true(panel.is_unsaved(par_set), "after setting par")
+
+
+func test_painting_the_same_type_does_not_mark_unsaved() -> void:
+	var hole := _hole("Hole", ["RFR"])
+	var panel := _panel(hole)
+	_paint(panel, Vector2i(1, 0), TileKind.Type.FAIRWAY)
+	panel.par_buttons[4].pressed.emit()
+	assert_false(panel.is_unsaved(hole))
+
+
+func test_unsaved_mark_stays_with_its_hole() -> void:
+	var first := _hole("First", ["RR"])
+	var second := _hole("Second", ["RR"])
+	var panel := _panel(first)
+	_paint(panel, Vector2i(0, 0), TileKind.Type.GREEN)
+	panel.hole = second
+	assert_false(panel.is_unsaved(second), "the other hole")
+	assert_false(panel.view.unsaved, "the other hole's title")
+	panel.hole = first
+	assert_true(panel.is_unsaved(first), "the first hole")
+	assert_true(panel.view.unsaved, "the first hole's title")
+
+
+func test_hole_without_a_file_of_its_own() -> void:
+	var hole := _hole("Hole", ["RR"])
+	var panel := _panel(hole)
+	assert_false(panel.can_save(hole), "no path")
+	assert_true(panel.save_button.disabled, "no Save for a hole without a path")
+	_paint(panel, Vector2i(0, 0), TileKind.Type.GREEN)
+	assert_eq(hole.rows, PackedStringArray(["GR"]), "can be edited")
+	assert_true(panel.save_button.disabled, "still no Save after an edit")
+	assert_eq(panel.save(hole), ERR_FILE_BAD_PATH)
+	assert_eq(panel.unsaved_paths(), PackedStringArray(), "not listed for the editor's save")
+	var embedded := _hole("Embedded", ["RR"])
+	embedded.resource_path = "res://courses/course_01.tres::HoleData_1"
+	assert_false(panel.can_save(embedded), "part of another file")
+
+
+func test_saving_a_hole() -> void:
+	var hole := _hole("Saved", ["RRR", "RRR"], 4)
+	hole.take_over_path(SAVE_PATH)
+	var panel := _panel(hole)
+	assert_true(panel.can_save(hole))
+	assert_false(panel.save_button.disabled, "Save offered")
+	_paint(panel, Vector2i(1, 1), TileKind.Type.HOLE)
+	panel.resize_buttons[&"add_top"].pressed.emit()
+	panel.par_buttons[3].pressed.emit()
+	assert_eq(panel.unsaved_paths(), PackedStringArray([SAVE_PATH]), "listed for the editor's save")
+	panel.save_button.pressed.emit()
+	var saved: HoleData = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
+	DirAccess.remove_absolute(SAVE_PATH)
+	assert_true(saved != null, "file read back")
+	if saved != null:
+		assert_eq(saved.rows, PackedStringArray(["RRR", "RRR", "RHR"]), "edited tiles")
+		assert_eq(saved.par, 3, "edited par")
+		assert_eq(saved.hole_name, "Saved")
+	assert_false(panel.is_unsaved(hole), "no longer unsaved")
+	assert_false(panel.view.unsaved, "title no longer marked")
+
+
+func test_save_all() -> void:
+	var hole := _hole("Saved", ["RR"])
+	hole.take_over_path(SAVE_PATH)
+	var unsaveable := _hole("No file", ["RR"])
+	var panel := _panel(unsaveable)
+	_paint(panel, Vector2i(0, 0), TileKind.Type.GREEN)
+	panel.hole = hole
+	_paint(panel, Vector2i(1, 0), TileKind.Type.BUNKER)
+	panel.save_all()
+	var saved: HoleData = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
+	DirAccess.remove_absolute(SAVE_PATH)
+	assert_true(saved != null and saved.rows == PackedStringArray(["RB"]), "saved")
+	assert_false(panel.is_unsaved(hole), "saved hole no longer unsaved")
+	assert_true(panel.is_unsaved(unsaveable), "a hole without a file stays unsaved")
