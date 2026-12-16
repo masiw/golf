@@ -1,7 +1,10 @@
 @tool
 extends HBoxContainer
-## The course tool's Course tab: a sidebar (palette, par, Save) left of a board with the hole view and the
-## resize buttons, which sit against the grid's edges.
+## The course tool's Course tab: a sidebar (palette, par, checks, Save) left of a board with the hole view and
+## the resize buttons, which sit against the grid's edges.
+##
+## The checks list what `HoleCheck.problems` finds in the hole, in its order and words, so the tool and the
+## course tests cannot disagree. They follow the hole through `_refresh()`, like the other controls.
 ##
 ## Built in code, with no file access until a hole is saved, so it can be created in headless editor runs.
 ## Tracks which holes have unsaved edits made here, by resource, so the mark stays with its hole when
@@ -18,6 +21,10 @@ const _SWATCH_PX := 16
 const _PALETTE_COLUMNS := 2
 ## Space between the grid and the resize buttons around it.
 const _GAP := 4.0
+## What the checks say about a hole with no problems.
+const PASSES := "Passes the checks"
+## The colour of problems and save failures.
+const _PROBLEM_COLOR := Color("ff7a7a")
 
 ## The hole shown and edited, or null for none.
 var hole: HoleData:
@@ -40,6 +47,10 @@ var resize_bars: Dictionary[StringName, BoxContainer] = {}
 var par_buttons: Dictionary[int, Button] = {}
 ## Shows the hole's par as it is, also outside PARS.
 var par_label: Label
+## Names the checks and counts the hole's problems; empty with no hole.
+var check_heading: Label
+## The hole's problems, one per line, or PASSES; empty with no hole.
+var check_label: Label
 var save_button: Button
 ## Says why the last save failed, or nothing.
 var save_message: Label
@@ -59,8 +70,13 @@ var _own_undo_redo := UndoRedo.new()
 
 func _init() -> void:
 	undo_redo = _own_undo_redo
+	# The sidebar scrolls, so a long list of problems never pushes Save out of reach or grows the tab.
+	var sidebar_scroll := ScrollContainer.new()
+	sidebar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(sidebar_scroll)
 	var sidebar := VBoxContainer.new()
-	add_child(sidebar)
+	sidebar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sidebar_scroll.add_child(sidebar)
 
 	sidebar.add_child(_heading("Paint"))
 	var palette_grid := GridContainer.new()
@@ -99,6 +115,14 @@ func _init() -> void:
 		par_buttons[par] = button
 	sidebar.add_child(HSeparator.new())
 
+	check_heading = _heading("")
+	sidebar.add_child(check_heading)
+	check_label = Label.new()
+	check_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	check_label.custom_minimum_size.x = 1.0
+	sidebar.add_child(check_label)
+	sidebar.add_child(HSeparator.new())
+
 	save_button = Button.new()
 	save_button.text = "Save"
 	save_button.tooltip_text = "Save the hole to its file"
@@ -107,7 +131,7 @@ func _init() -> void:
 	save_message = Label.new()
 	save_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	save_message.custom_minimum_size.x = 1.0
-	save_message.add_theme_color_override(&"font_color", Color("ff7a7a"))
+	save_message.add_theme_color_override(&"font_color", _PROBLEM_COLOR)
 	sidebar.add_child(save_message)
 
 	# A plain Control, so the resize bars can be placed by hand around the grid the view draws.
@@ -323,7 +347,7 @@ func _mark_unsaved(a_hole: HoleData) -> void:
 
 
 ## Brings the controls in line with the hole: resize buttons that would change nothing (a size limit)
-## are disabled, the par shown is the hole's.
+## are disabled, the par shown is the hole's, the checks list its problems.
 func _refresh() -> void:
 	if view == null:
 		return
@@ -337,7 +361,32 @@ func _refresh() -> void:
 	for type in palette_buttons:
 		palette_buttons[type].disabled = hole == null
 	save_button.disabled = not can_save(hole)
+	_refresh_checks()
 	_place_resize_bars()
+
+
+## Fills the checks from `HoleCheck.problems`. Texts are set only when they change, so a stroke that leaves
+## the problems as they were does not lay out the sidebar again.
+func _refresh_checks() -> void:
+	var heading := ""
+	var text := ""
+	var problems: Array[String] = []
+	if hole != null:
+		problems = HoleCheck.problems(hole)
+		if problems.is_empty():
+			heading = "Checks"
+			text = PASSES
+		else:
+			heading = "Checks: %d problem%s" % [problems.size(), "" if problems.size() == 1 else "s"]
+			text = "\n".join(problems)
+	if check_heading.text != heading:
+		check_heading.text = heading
+	if check_label.text != text:
+		check_label.text = text
+		if problems.is_empty():
+			check_label.remove_theme_color_override(&"font_color")
+		else:
+			check_label.add_theme_color_override(&"font_color", _PROBLEM_COLOR)
 
 
 ## Puts each pair of resize buttons against the middle of its side of the grid.
