@@ -25,8 +25,8 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 Update `AGENTS.md`: add `addons/course_tool/` to the layout table; in "Gotchas", say that enabled editor plugins also run during headless import and export, so the course tool's `_enter_tree` only builds UI, and that every export preset must exclude `addons/course_tool/*` (checked by `tests/test_export_presets.gd`), including the web preset when it is added; mention in "Hole files" that the Course tab shows a selected hole. Verify the layout table lists every new file or folder
-- [ ] 5.2 Update `README.md`, "Development": one line saying that the Course tab in the editor shows a hole when its file is selected, and that the tool never ships. Confirm that `todo.md` stays unticked (#26 to #29 are open) and that `docs/` (not `docs/vision.md`) needs no change, and say so in the PR description
+- [x] 5.1 Update `AGENTS.md`: add `addons/course_tool/` to the layout table; in "Gotchas", say that enabled editor plugins also run during headless import and export, so the course tool's `_enter_tree` only builds UI, and that every export preset must exclude `addons/course_tool/*` (checked by `tests/test_export_presets.gd`), including the web preset when it is added; mention in "Hole files" that the Course tab shows a selected hole. Verify the layout table lists every new file or folder
+- [x] 5.2 Update `README.md`, "Development": one line saying that the Course tab in the editor shows a hole when its file is selected, and that the tool never ships. Confirm that `todo.md` stays unticked (#26 to #29 are open) and that `docs/` (not `docs/vision.md`) needs no change, and say so in the PR description
 
 ## 6. Final check
 
