@@ -16,7 +16,7 @@ hole with no problems SHALL be shown as passing the checks.
 - **AND** it does not show that the hole passes the checks
 
 #### Scenario: Same problems as the course check
-- **WHEN** any hole is shown, broken or valid, including every hole of every course
+- **WHEN** a hole that breaks each hole-format rule in turn is shown, and each hole of every course
 - **THEN** the problems shown are exactly those the course check reports for that hole, in the same order
 
 #### Scenario: Painting fixes a problem
