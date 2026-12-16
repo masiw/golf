@@ -410,3 +410,22 @@ func test_unfinished_stroke_counts_as_unsaved() -> void:
 	up.button_index = MOUSE_BUTTON_LEFT
 	panel.view._gui_input(up)
 	assert_eq(_history(panel).get_history_count(), 1, "one step on release")
+
+
+func test_edit_while_a_stroke_is_held_comes_after_the_stroke() -> void:
+	var hole := _hole("Hole", ["RR"], 4)
+	var panel := _panel(hole)
+	_stroke(panel, [Vector2i(0, 0)], TileKind.Type.BUNKER, false)
+	# A resize and a par button activated from the keyboard, with the mouse button still held.
+	panel.resize_buttons[&"add_right"].pressed.emit()
+	panel.par_buttons[5].pressed.emit()
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	panel.view._gui_input(up)
+	assert_eq(_history(panel).get_history_count(), 3, "stroke, resize and par, one step each")
+	_history(panel).undo()
+	assert_eq(hole.par, 4, "par first")
+	_history(panel).undo()
+	assert_eq(hole.rows, PackedStringArray(["BR"]), "then the resize")
+	_history(panel).undo()
+	assert_eq(hole.rows, PackedStringArray(["RR"]), "then the stroke: no paint left")

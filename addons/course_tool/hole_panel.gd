@@ -258,6 +258,8 @@ func _on_palette_pressed(type: TileKind.Type) -> void:
 func _on_resize_pressed(key: StringName) -> void:
 	if hole == null:
 		return
+	# A button can be activated from the keyboard while a stroke is held: the stroke comes first.
+	view.end_stroke()
 	var rows: PackedStringArray = _resizes[key].call(hole.rows)
 	if rows != hole.rows:
 		_record(resize_buttons[key].tooltip_text, hole, &"rows", hole.rows, rows, true)
@@ -266,6 +268,7 @@ func _on_resize_pressed(key: StringName) -> void:
 func _on_par_pressed(par: int) -> void:
 	if hole == null:
 		return
+	view.end_stroke()
 	if hole.par != par:
 		_record("Set par to %d" % par, hole, &"par", hole.par, par, true)
 	_refresh()
