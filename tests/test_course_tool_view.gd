@@ -267,3 +267,92 @@ func test_stroke_leaving_and_reentering_the_grid() -> void:
 	_move(view, Vector2i(2, 2))
 	assert_eq(hole.rows, PackedStringArray(["BRR", "RBB", "RRB"]), "re-entered from the right")
 	_press(view, Vector2i(2, 2), false)
+
+
+# One step per stroke ("Undoing and redoing edits"): the view reports each finished stroke once.
+
+## Records the view's `stroke_finished` signals as [hole, before, after].
+class Strokes:
+	var seen: Array[Array] = []
+
+	func _init(view: Control) -> void:
+		view.stroke_finished.connect(
+				func(hole: HoleData, before: PackedStringArray, after: PackedStringArray) -> void:
+					seen.append([hole, before, after]))
+
+
+func test_stroke_reported_once_on_release() -> void:
+	var hole := _hole("Hole", ["RRR", "RRR"])
+	var view := _view(hole)
+	var strokes := Strokes.new(view)
+	view.paint_type = TileKind.Type.BUNKER
+	_press(view, Vector2i(0, 0))
+	_move(view, Vector2i(2, 0))
+	assert_eq(strokes.seen.size(), 0, "not while the button is held")
+	_press(view, Vector2i(2, 0), false)
+	assert_eq(strokes.seen.size(), 1, "once, on release")
+	if strokes.seen.size() == 1:
+		assert_true(strokes.seen[0][0] == hole, "the painted hole")
+		assert_eq(strokes.seen[0][1], PackedStringArray(["RRR", "RRR"]), "rows before")
+		assert_eq(strokes.seen[0][2], PackedStringArray(["BBB", "RRR"]), "rows after")
+	_press(view, Vector2i(2, 0), false)
+	_move(view, Vector2i(1, 1))
+	assert_eq(strokes.seen.size(), 1, "not again after the stroke ended")
+
+
+func test_stroke_reported_on_motion_without_the_button() -> void:
+	var hole := _hole("Hole", ["RRR", "RRR"])
+	var view := _view(hole)
+	var strokes := Strokes.new(view)
+	view.paint_type = TileKind.Type.WATER
+	_press(view, Vector2i(0, 1))
+	_move(view, Vector2i(1, 1))
+	_move(view, Vector2i(2, 1), false)
+	assert_eq(strokes.seen.size(), 1, "released outside the view")
+	if strokes.seen.size() == 1:
+		assert_eq(strokes.seen[0][1], PackedStringArray(["RRR", "RRR"]), "rows before")
+		assert_eq(strokes.seen[0][2], PackedStringArray(["RRR", "WWR"]), "rows after")
+
+
+func test_stroke_reported_when_another_hole_is_shown() -> void:
+	var first := _hole("First", ["RRR"])
+	var second := _hole("Second", ["RRR"])
+	var view := _view(first)
+	var strokes := Strokes.new(view)
+	view.paint_type = TileKind.Type.GREEN
+	_press(view, Vector2i(0, 0))
+	_move(view, Vector2i(1, 0))
+	view.hole = second
+	assert_eq(strokes.seen.size(), 1, "the stroke ends with the change of hole")
+	if strokes.seen.size() == 1:
+		assert_true(strokes.seen[0][0] == first, "for the hole that was painted")
+		assert_eq(strokes.seen[0][2], PackedStringArray(["GGR"]), "rows after")
+	_move(view, Vector2i(2, 0))
+	_press(view, Vector2i(2, 0), false)
+	assert_eq(second.rows, PackedStringArray(["RRR"]), "the new hole is not painted")
+	assert_eq(strokes.seen.size(), 1, "no second report")
+
+
+func test_stroke_reported_when_the_view_leaves_the_tree() -> void:
+	var hole := _hole("Hole", ["RRR"])
+	var view := _view(hole)
+	var strokes := Strokes.new(view)
+	view.paint_type = TileKind.Type.TREES
+	_press(view, Vector2i(2, 0))
+	view.get_parent().remove_child(view)
+	assert_eq(strokes.seen.size(), 1, "the stroke ends when the view leaves")
+	if strokes.seen.size() == 1:
+		assert_eq(strokes.seen[0][2], PackedStringArray(["RRT"]), "rows after")
+	_tree.root.add_child(view)
+
+
+func test_stroke_that_changed_nothing_is_not_reported() -> void:
+	var hole := _hole("Hole", ["FFR"])
+	var view := _view(hole)
+	var strokes := Strokes.new(view)
+	view.paint_type = TileKind.Type.FAIRWAY
+	_press(view, Vector2i(0, 0))
+	_move(view, Vector2i(1, 0))
+	_press(view, Vector2i(1, 0), false)
+	assert_eq(hole.rows, PackedStringArray(["FFR"]))
+	assert_eq(strokes.seen.size(), 0, "painted with the types the cells had")

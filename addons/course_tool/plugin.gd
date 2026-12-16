@@ -14,6 +14,8 @@ var _panel: HolePanel
 
 func _enter_tree() -> void:
 	_panel = HolePanel.new()
+	# Every edit in the tab becomes a step of the editor's undo history.
+	_panel.undo_redo = get_undo_redo()
 	_panel.hide()
 	EditorInterface.get_editor_main_screen().add_child(_panel)
 
