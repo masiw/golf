@@ -12,8 +12,8 @@
 ## 3. Final check
 
 - [x] 3.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
-- [ ] 3.2 Manual check in the editor ("Problems in the editor"), on a copy of a hole: the Checks section shows "Passes the checks"; paint over the tee, the cup and the green next to it, add a cup elsewhere, set the par from the inspector to 0, and see each problem appear at once and go away when fixed or undone; the text wraps in the sidebar and no error is logged. Restore the hole afterwards
-- [ ] 3.3 Manual check that the game is unchanged: play the first hole once
+- [x] 3.2 Manual check in the editor ("Problems in the editor"), on a copy of a hole: the Checks section shows "Passes the checks"; paint over the tee, the cup and the green next to it, add a cup elsewhere, set the par from the inspector to 0, and see each problem appear at once and go away when fixed or undone; the text wraps in the sidebar and no error is logged. Restore the hole afterwards
+- [x] 3.3 Manual check that the game is unchanged: play the first hole once
 
 ## Workflow follow-up
 
