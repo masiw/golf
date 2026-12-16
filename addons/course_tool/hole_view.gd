@@ -1,11 +1,16 @@
 @tool
 extends Control
-## The course tool's read-only view of one hole: its name, size and grid, with tiles drawn as the game
-## draws them (TileDrawing).
+## The course tool's view of one hole: its name, size and grid, with tiles drawn as the game
+## draws them (TileDrawing). Pressing and dragging with the left button paints cells with `paint_type`.
 ##
 ## Reads the rows itself rather than through HoleData's methods, so a hole that breaks the format
 ## (rows of different widths, unknown characters, no rows) is still shown as far as it goes.
 ## Follows the hole's `changed` signal, so edits made elsewhere show without selecting it again.
+
+## Emitted after painting changed the hole's rows.
+signal edited
+
+const HoleEdit := preload("res://addons/course_tool/hole_edit.gd")
 
 ## For a character that is not a tile type. No tile type uses it.
 const UNKNOWN_COLOR := Color("ff00ff")
@@ -15,6 +20,7 @@ const _BACKGROUND := Color("1d2229")
 const _EMPTY_CELL := Color("2b323b")
 const _TEXT := Color("e0e0e0")
 const _MARGIN := 16.0
+const _NO_CELL := Vector2i(-1, -1)
 
 ## The hole shown, or null for none.
 var hole: HoleData:
@@ -24,7 +30,26 @@ var hole: HoleData:
 		_listen(false)
 		hole = value
 		_listen(is_inside_tree())
+		_stroke_cell = _NO_CELL
 		queue_redraw()
+
+## The tile type pressing on a cell paints.
+var paint_type := TileKind.Type.FAIRWAY
+
+## Whether the title marks the hole as unsaved. Set by the panel, which tracks it.
+var unsaved := false:
+	set(value):
+		unsaved = value
+		queue_redraw()
+
+## The last cell of the stroke being painted, or _NO_CELL when the left button is not held.
+var _stroke_cell := _NO_CELL
+
+
+## Where the grid is drawn: its top-left corner and the pixels per cell.
+class Layout:
+	var origin := Vector2.ZERO
+	var cell_px := 1
 
 
 func _ready() -> void:
@@ -86,6 +111,61 @@ func cell_type(cell: Vector2i) -> int:
 	return TileKind.CHAR_TO_TYPE.get(hole.rows[cell.y][cell.x], NO_TYPE)
 
 
+## The cell under `point` (in the view's coordinates), which may be outside the grid or past the end
+## of a short row: check it with has_tile(). _NO_CELL with no hole or an empty grid.
+func cell_at(point: Vector2) -> Vector2i:
+	var layout := _layout()
+	if layout == null:
+		return _NO_CELL
+	return Vector2i(((point - layout.origin) / layout.cell_px).floor())
+
+
+## The centre of `cell` in the view's coordinates, or the view's top-left corner with no grid.
+func cell_center(cell: Vector2i) -> Vector2:
+	var layout := _layout()
+	if layout == null:
+		return Vector2.ZERO
+	return layout.origin + (Vector2(cell) + Vector2(0.5, 0.5)) * layout.cell_px
+
+
+func _gui_input(event: InputEvent) -> void:
+	if hole == null:
+		return
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		if not button.pressed:
+			_stroke_cell = _NO_CELL
+			return
+		var cell := cell_at(button.position)
+		if has_tile(cell):
+			_stroke_cell = cell
+			_paint([cell])
+			accept_event()
+		return
+	var motion := event as InputEventMouseMotion
+	if motion != null and _stroke_cell != _NO_CELL:
+		if not (motion.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			# The release happened outside the view.
+			_stroke_cell = _NO_CELL
+			return
+		var cell := cell_at(motion.position)
+		if cell != _stroke_cell:
+			_paint(HoleEdit.line(_stroke_cell, cell))
+			_stroke_cell = cell
+		accept_event()
+
+
+## Paints `cells` with paint_type in one rows assignment, and only when that changes the rows.
+func _paint(cells: Array[Vector2i]) -> void:
+	var c: String = TileKind.CHAR_TO_TYPE.find_key(paint_type)
+	var rows := hole.rows
+	for cell in cells:
+		rows = HoleEdit.paint(rows, cell, c)
+	if rows != hole.rows:
+		hole.rows = rows
+		edited.emit()
+
+
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), _BACKGROUND)
 	if hole == null:
@@ -93,29 +173,39 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var font_size := get_theme_default_font_size()
 	var grid_size := shown_size()
-	var title := "%s    %d × %d" % [shown_name(), grid_size.x, grid_size.y]
-	var line_height := font.get_height(font_size)
+	var title := "%s%s    %d × %d" % [shown_name(), "  (unsaved)" if unsaved else "", grid_size.x, grid_size.y]
 	draw_string(font, Vector2(_MARGIN, _MARGIN + font.get_ascent(font_size)), title,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, _TEXT)
-	if grid_size.x == 0 or grid_size.y == 0:
+	var layout := _layout()
+	if layout == null:
 		return
-	var top := _MARGIN * 2.0 + line_height
-	var available := Vector2(size.x - _MARGIN * 2.0, size.y - top - _MARGIN)
-	# Whole pixels per cell, so the grid stays crisp.
-	var cell_px := maxi(1, floori(minf(available.x / grid_size.x, available.y / grid_size.y)))
-	var grid_px := Vector2(grid_size * cell_px)
-	var origin := Vector2(floorf((size.x - grid_px.x) / 2.0), top)
-	draw_rect(Rect2(origin, grid_px), _EMPTY_CELL)
+	var grid_px := Vector2(grid_size * layout.cell_px)
+	draw_rect(Rect2(layout.origin, grid_px), _EMPTY_CELL)
 	for y in grid_size.y:
 		for x in hole.rows[y].length():
 			var cell := Vector2i(x, y)
-			var rect := Rect2(origin + Vector2(cell * cell_px), Vector2(cell_px, cell_px))
+			var rect := Rect2(layout.origin + Vector2(cell * layout.cell_px), Vector2(layout.cell_px, layout.cell_px))
 			var type := cell_type(cell)
 			if type == NO_TYPE:
 				draw_rect(rect, UNKNOWN_COLOR)
 			else:
 				TileDrawing.draw_tile(self, type as TileKind.Type, rect)
-	TileDrawing.draw_grid_lines(self, Rect2(origin, grid_px), grid_size)
+	TileDrawing.draw_grid_lines(self, Rect2(layout.origin, grid_px), grid_size)
+
+
+## Where the grid goes, below the title and centred, or null with no hole or an empty grid.
+## Used by drawing and by cell_at(), so they cannot disagree.
+func _layout() -> Layout:
+	var grid_size := shown_size()
+	if grid_size.x == 0 or grid_size.y == 0:
+		return null
+	var top := _MARGIN * 2.0 + get_theme_default_font().get_height(get_theme_default_font_size())
+	var available := Vector2(size.x - _MARGIN * 2.0, size.y - top - _MARGIN)
+	var layout := Layout.new()
+	# Whole pixels per cell, so the grid stays crisp.
+	layout.cell_px = maxi(1, floori(minf(available.x / grid_size.x, available.y / grid_size.y)))
+	layout.origin = Vector2(floorf((size.x - grid_size.x * layout.cell_px) / 2.0), top)
+	return layout
 
 
 func _listen(on: bool) -> void:

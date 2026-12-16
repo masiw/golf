@@ -7,9 +7,9 @@
 
 ## 2. Painting in the view
 
-- [ ] 2.1 In `addons/course_tool/hole_view.gd`, move the grid layout out of `_draw()` into one function, add `cell_at(position) -> Vector2i` and a way for tests to get a cell's centre, and check with `tools/run_tests.sh course_tool_view` that the existing view tests still pass
-- [ ] 2.2 Add `paint_type`, the `edited` signal and stroke handling in `_gui_input` (press, motion with the left button held, release), painting `HoleEdit.line` from the last cell with one `rows` assignment per event and only when the rows change. Verify with the tests of 2.3
-- [ ] 2.3 Extend `tests/test_course_tool_view.gd` with the "Painting tiles" scenarios through input events: one cell, a stroke across several cells in one motion event, motion without a press, a press outside the grid and past a short row (no change, no error), painting over an unknown character, and the same type (no `rows` change, no `edited`). Verify with `tools/run_tests.sh course_tool_view`
+- [x] 2.1 In `addons/course_tool/hole_view.gd`, move the grid layout out of `_draw()` into one function, add `cell_at(position) -> Vector2i` and a way for tests to get a cell's centre, and check with `tools/run_tests.sh course_tool_view` that the existing view tests still pass
+- [x] 2.2 Add `paint_type`, the `edited` signal and stroke handling in `_gui_input` (press, motion with the left button held, release), painting `HoleEdit.line` from the last cell with one `rows` assignment per event and only when the rows change. Verify with the tests of 2.3
+- [x] 2.3 Extend `tests/test_course_tool_view.gd` with the "Painting tiles" scenarios through input events: one cell, a stroke across several cells in one motion event, motion without a press, a press outside the grid and past a short row (no change, no error), painting over an unknown character, and the same type (no `rows` change, no `edited`). Verify with `tools/run_tests.sh course_tool_view`
 
 ## 3. The panel: palette, resize, par, save
 
