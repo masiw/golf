@@ -1,0 +1,118 @@
+extends "res://tests/gd_test.gd"
+## The course tool's hole view (openspec/specs/course-tool). The plugin around it only runs in the editor
+## and is checked by hand.
+
+const HoleView := preload("res://addons/course_tool/hole_view.gd")
+
+
+func _hole(hole_name: String, rows: Array[String]) -> HoleData:
+	var hole := HoleData.new()
+	hole.hole_name = hole_name
+	hole.rows = PackedStringArray(rows)
+	return hole
+
+
+func _view(hole: HoleData) -> HoleView:
+	var view: HoleView = add_node(HoleView.new())
+	view.size = Vector2(400, 600)
+	view.hole = hole
+	return view
+
+
+func _assert_cells_match(view: HoleView, rows: Array[String], message: String) -> void:
+	for y in rows.size():
+		for x in rows[y].length():
+			var cell := Vector2i(x, y)
+			assert_true(view.has_tile(cell), "%s: %s has a tile" % [message, cell])
+			assert_eq(view.cell_color(cell), TileKind.COLORS[TileKind.CHAR_TO_TYPE[rows[y][x]]],
+					"%s: colour of %s" % [message, cell])
+
+
+## Lets the view draw once, so drawing errors would show up in the test.
+func _draw_frame() -> void:
+	await _tree.process_frame
+	await _tree.process_frame
+
+
+func test_shows_name_size_and_tile_colours() -> void:
+	var rows: Array[String] = ["XEX", "FRD", "CGH", "BWT"]
+	var view := _view(_hole("Hole 3", rows))
+	assert_eq(view.shown_name(), "Hole 3")
+	assert_eq(view.shown_size(), Vector2i(3, 4))
+	_assert_cells_match(view, rows, "shown")
+	assert_false(view.has_tile(Vector2i(3, 0)), "right of the grid")
+	assert_false(view.has_tile(Vector2i(0, 4)), "below the grid")
+	assert_false(view.has_tile(Vector2i(-1, 0)), "left of the grid")
+	await _draw_frame()
+
+
+func test_follows_changes_to_the_shown_hole() -> void:
+	var hole := _hole("Hole 1", ["XEX", "XHX"])
+	var view := _view(hole)
+	assert_true(hole.changed.is_connected(view._on_hole_changed), "listens to the shown hole")
+	hole.hole_name = "Renamed"
+	var rows: Array[String] = ["GGGG", "FFFF", "EEEE"]
+	hole.rows = PackedStringArray(rows)
+	assert_eq(view.shown_name(), "Renamed")
+	assert_eq(view.shown_size(), Vector2i(4, 3))
+	_assert_cells_match(view, rows, "after the change")
+	await _draw_frame()
+
+
+func test_stops_following_a_hole_no_longer_shown() -> void:
+	var first := _hole("First", ["XEX"])
+	var second := _hole("Second", ["GG", "HG"])
+	var view := _view(first)
+	view.hole = second
+	assert_false(first.changed.is_connected(view._on_hole_changed), "stopped listening to the first hole")
+	assert_true(second.changed.is_connected(view._on_hole_changed), "listens to the second hole")
+	first.hole_name = "First renamed"
+	first.rows = PackedStringArray(["XXXXX"])
+	assert_eq(view.shown_name(), "Second")
+	assert_eq(view.shown_size(), Vector2i(2, 2))
+
+
+func test_stops_following_its_hole_when_it_leaves_the_tree() -> void:
+	var hole := _hole("Hole 1", ["XEX"])
+	var view := _view(hole)
+	_tree.root.remove_child(view)
+	assert_false(hole.changed.is_connected(view._on_hole_changed), "not listening outside the tree")
+	_tree.root.add_child(view)
+	assert_true(hole.changed.is_connected(view._on_hole_changed), "listening again inside the tree")
+
+
+func test_rows_of_different_widths() -> void:
+	var view := _view(_hole("Ragged", ["XE", "FFFF", "G"]))
+	assert_eq(view.shown_size(), Vector2i(4, 3), "width of the widest row")
+	assert_true(view.has_tile(Vector2i(3, 1)))
+	assert_eq(view.cell_color(Vector2i(3, 1)), TileKind.COLORS[TileKind.Type.FAIRWAY])
+	assert_eq(view.cell_color(Vector2i(1, 0)), TileKind.COLORS[TileKind.Type.TEE])
+	for cell in [Vector2i(2, 0), Vector2i(3, 0), Vector2i(1, 2), Vector2i(3, 2)]:
+		assert_false(view.has_tile(cell), "%s past the end of a short row" % cell)
+	await _draw_frame()
+
+
+func test_unknown_character() -> void:
+	var view := _view(_hole("Typo", ["XQE"]))
+	assert_true(view.has_tile(Vector2i(1, 0)))
+	assert_eq(view.cell_color(Vector2i(1, 0)), HoleView.UNKNOWN_COLOR)
+	for type: TileKind.Type in TileKind.COLORS:
+		assert_ne(HoleView.UNKNOWN_COLOR, TileKind.COLORS[type], "colour of %s" % TileKind.NAMES[type])
+	assert_eq(view.cell_color(Vector2i(2, 0)), TileKind.COLORS[TileKind.Type.TEE])
+	await _draw_frame()
+
+
+func test_no_rows() -> void:
+	var view := _view(_hole("Empty", []))
+	assert_eq(view.shown_name(), "Empty")
+	assert_eq(view.shown_size(), Vector2i(0, 0))
+	assert_false(view.has_tile(Vector2i(0, 0)))
+	await _draw_frame()
+
+
+func test_no_hole() -> void:
+	var view := _view(null)
+	assert_eq(view.shown_name(), "")
+	assert_eq(view.shown_size(), Vector2i(0, 0))
+	assert_false(view.has_tile(Vector2i(0, 0)))
+	await _draw_frame()
