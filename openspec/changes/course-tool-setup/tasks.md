@@ -2,8 +2,8 @@
 
 ## 1. Hole and course data in the editor
 
-- [ ] 1.1 Add `@tool` to `scripts/hole_data.gd` and `scripts/course_data.gd` (not `course_list.gd`; see design.md). Verify with `tools/run_tests.sh` that the game's tests still pass
-- [ ] 1.2 Give `hole_name`, `par` and `rows` in `scripts/hole_data.gd` setters that call `emit_changed()`. Add a test in `tests/test_hole_data.gd` that setting each of them emits `changed` once, and verify it passes with `tools/run_tests.sh hole_data`
+- [x] 1.1 Add `@tool` to `scripts/hole_data.gd` and `scripts/course_data.gd` (not `course_list.gd`; see design.md). Verify with `tools/run_tests.sh` that the game's tests still pass
+- [x] 1.2 Give `hole_name`, `par` and `rows` in `scripts/hole_data.gd` setters that call `emit_changed()`. Add a test in `tests/test_hole_data.gd` that setting each of them emits `changed` once, and verify it passes with `tools/run_tests.sh hole_data`
 
 ## 2. Keep the tool out of every export
 

@@ -37,3 +37,15 @@ func test_find_tile() -> void:
 func test_find_tile_returns_the_first_in_reading_order() -> void:
 	var hole := _hole(["XXE", "EXX"])
 	assert_eq(hole.find_tile(TileKind.Type.TEE), Vector2i(2, 0))
+
+
+## The course tool's view follows a hole through its `changed` signal.
+func test_setting_a_property_emits_changed_once() -> void:
+	var values := {"hole_name": "Hole 7", "par": 4, "rows": PackedStringArray(["XEX"])}
+	for property: String in values:
+		var hole := HoleData.new()
+		var count := [0]
+		hole.changed.connect(func() -> void: count[0] += 1)
+		hole.set(property, values[property])
+		assert_eq(count[0], 1, property)
+		assert_eq(hole.get(property), values[property], property)
