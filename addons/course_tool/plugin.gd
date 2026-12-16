@@ -1,26 +1,28 @@
 @tool
 extends EditorPlugin
-## The course tool's "Course" tab next to 2D, 3D and Script. Only wiring: everything it shows is in hole_view.gd.
+## The course tool's "Course" tab next to 2D, 3D and Script. Only wiring: the tab is hole_panel.gd, and the
+## editor's save and quit go through it, so holes edited in the tab are saved with the project.
 ##
 ## Enabled plugins also load in headless editor runs (the import in tools/run_tests.sh and CI, exports),
-## so _enter_tree only builds the UI: no file access, saving or playing here.
+## so _enter_tree only builds the UI: no file access, saving or playing here. The save hooks below are
+## only called by the editor's own save and quit.
 
-const HoleView := preload("res://addons/course_tool/hole_view.gd")
+const HolePanel := preload("res://addons/course_tool/hole_panel.gd")
 
-var _view: HoleView
+var _panel: HolePanel
 
 
 func _enter_tree() -> void:
-	_view = HoleView.new()
-	_view.hide()
-	EditorInterface.get_editor_main_screen().add_child(_view)
+	_panel = HolePanel.new()
+	_panel.hide()
+	EditorInterface.get_editor_main_screen().add_child(_panel)
 
 
 func _exit_tree() -> void:
-	if _view != null:
-		# queue_free() also takes the view out of the main screen; it stops following its hole when it leaves.
-		_view.queue_free()
-		_view = null
+	if _panel != null:
+		# queue_free() also takes the panel out of the main screen; it stops following its hole when it leaves.
+		_panel.queue_free()
+		_panel = null
 
 
 func _has_main_screen() -> bool:
@@ -36,8 +38,8 @@ func _get_plugin_icon() -> Texture2D:
 
 
 func _make_visible(visible: bool) -> void:
-	if _view != null:
-		_view.visible = visible
+	if _panel != null:
+		_panel.visible = visible
 
 
 func _handles(object: Object) -> bool:
@@ -46,5 +48,21 @@ func _handles(object: Object) -> bool:
 
 ## Called with null when the selection is cleared: keep the last hole shown.
 func _edit(object: Object) -> void:
-	if object is HoleData and _view != null:
-		_view.hole = object
+	if object is HoleData and _panel != null:
+		_panel.hole = object
+
+
+## The editor's save (Ctrl+S, saving before running, saving on quit) also saves the edited holes.
+## The editor cannot be told a save failed: each failure is logged to the Output panel and shown in the tab,
+## and the hole stays unsaved, so the next save tries again. When quitting, the editor closes regardless.
+func _save_external_data() -> void:
+	if _panel != null:
+		_panel.save_all()
+
+
+## Holes belong to no scene, so they only count when the editor is closing (an empty `for_scene`).
+## A message makes the editor ask whether to save them first. It also names holes the tool cannot save.
+func _get_unsaved_status(for_scene: String) -> String:
+	if _panel == null or not for_scene.is_empty():
+		return ""
+	return _panel.unsaved_status()

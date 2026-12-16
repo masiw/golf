@@ -2,8 +2,8 @@
 
 ## Purpose
 
-The course tool is the developer's course design tool in the Godot editor. It shows and, in later changes, edits the
-holes and courses the game plays. It is a developer tool and never ships with the game.
+The course tool is the developer's course design tool in the Godot editor. It shows and edits the holes the game plays,
+and in later changes its courses. It is a developer tool and never ships with the game.
 
 ## Requirements
 
