@@ -119,6 +119,13 @@ say what was done, as the editor shows them in its log: "Paint tiles", "Add row 
   edits, so we accept it. The question is a false alarm, not a lost edit: saving writes the holes again, and the next
   save by the editor clears it. The spec states it in its own scenario, and the manual check runs the sequence.
 - [The editor writes a hole that the tool would also write] → Two writes of the same content; harmless.
+- [A hole with no path edited in both the Course tab and the inspector] → The inspector records its edits in the
+  history of the scene open at the time, the tool in the global one. Each step restores the whole `rows` or `par`. While
+  that scene is open, the editor undoes the newest step of either history first, so the order holds. After switching to
+  another scene, undoing a Course tab step can overwrite a newer inspector edit of the same hole. Holes that are files of
+  their own, or part of a file that is not a scene, go into the global history for both, so they keep one order. We
+  accept it: the case needs an unsaved hole edited in two places and a change of scene, and putting the tool's steps
+  in the scene's history would make undo depend on the open scene (see the decision above).
 - [Undo of a hole that is no longer shown] → The step changes that hole and its own `changed` signal; the view only
   follows the shown hole, so nothing on screen changes. Covered by a scenario.
 - [The editor-only parts (history choice, mismatch error, title and quit question) cannot run in the headless tests]
