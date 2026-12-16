@@ -30,7 +30,7 @@
 
 ## 6. Final check
 
-- [ ] 6.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
+- [x] 6.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
 - [ ] 6.2 Manual check in the game: run the game from the editor with the plugin enabled and play one hole, to confirm the `@tool` scripts and change signals don't change how it plays
 
 ## Workflow follow-up
