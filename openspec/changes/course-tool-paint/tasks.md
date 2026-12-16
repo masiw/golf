@@ -24,7 +24,7 @@
 
 ## 5. Final check
 
-- [ ] 5.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
+- [x] 5.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
 - [ ] 5.2 Manual check in the editor ("Painting by hand", "Saving with the editor"): on a copy of a hole, click and fast-drag paint with several types, add and remove rows and columns on every side, set par, save with the button and check the file's diff (same format, uid kept); edit again and press Ctrl+S, then edit again and close the editor (it asks, and saving writes the file). No errors in the Output panel. Note in the PR whether Ctrl+S saves holes with no scene open. Restore the hole afterwards
 - [ ] 5.3 Manual check that the game is unchanged: play the first hole once
 
