@@ -7,8 +7,8 @@
 
 ## 2. Keep the tool out of every export
 
-- [ ] 2.1 Add `tests/test_export_presets.gd`: read `export_presets.cfg` with `ConfigFile`, fail if it has no `preset.N` section, and fail naming each preset whose `exclude_filter` lacks `addons/course_tool/*` (scenario "Export presets leave the tool out"). Verify it fails on the current file and names the Android preset
-- [ ] 2.2 Add `addons/course_tool/*` to the Android preset's `exclude_filter` in `export_presets.cfg`, changing nothing else in the file. Verify the test from 2.1 passes with `tools/run_tests.sh export_presets`
+- [x] 2.1 Add `tests/test_export_presets.gd`: read `export_presets.cfg` with `ConfigFile`, fail if it has no `preset.N` section, and fail naming each preset whose `exclude_filter` lacks `addons/course_tool/*` (scenario "Export presets leave the tool out"). Verify it fails on the current file and names the Android preset
+- [x] 2.2 Add `addons/course_tool/*` to the Android preset's `exclude_filter` in `export_presets.cfg`, changing nothing else in the file. Verify the test from 2.1 passes with `tools/run_tests.sh export_presets`
 
 ## 3. The hole view
 
