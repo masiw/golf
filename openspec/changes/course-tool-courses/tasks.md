@@ -59,14 +59,14 @@
 
 ## 6. Plugin wiring
 
-- [ ] 6.1 In `plugin.gd`: load the course list on the first `_make_visible(true)` when the file exists (nothing in
+- [x] 6.1 In `plugin.gd`: load the course list on the first `_make_visible(true)` when the file exists (nothing in
   `_enter_tree`); on a hole chosen in the tree call `EditorInterface.edit_resource()`; on `files_changed` call
   `EditorInterface.get_resource_filesystem().update_file()` for each path. Verify with `tools/run_tests.sh` (the import
   loads the plugin without errors) and the manual check in 8.2
 
 ## 7. Documentation
 
-- [ ] 7.1 Update `README.md`'s Course tool line (the course list: create holes and courses, reorder, remove a hole as a
+- [x] 7.1 Update `README.md`'s Course tool line (the course list: create holes and courses, reorder, remove a hole as a
   draft, add a draft; one course per hole) and `AGENTS.md`: the `addons/course_tool/` layout row (`course_tree.gd`,
   `course_edit.gd`, the panel saving courses), the "Hole files" section (add a hole or a course with the Course tab; by
   hand still works; a hole is on at most one course; drafts are allowed) and the `tests/` row if it names suites.
@@ -78,14 +78,14 @@
 
 ## 8. Final check
 
-- [ ] 8.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
-- [ ] 8.2 Manual check in the editor ("Courses in the editor", "Saving courses with the editor"), on a copy of the
+- [x] 8.1 Run `openspec validate --all --strict` and `tools/run_tests.sh`, and verify both pass
+- [x] 8.2 Manual check in the editor ("Courses in the editor", "Saving courses with the editor"), on a copy of the
   project or a branch you throw away: open the Course tab, choose holes in the list (the inspector follows and the tab
   stays), move a hole and a course, rename a course, remove a hole and add it back as a draft, undo and redo each,
   create a hole and a course (the FileSystem dock shows the new files, the new hole shows its problems), Ctrl+S, then
   edit again and close the editor: it asks with the tool's message. No errors in the Output panel. Restore the files
   afterwards
-- [ ] 8.3 Manual check that the game is unchanged: play the first hole once
+- [x] 8.3 Manual check that the game is unchanged: play the first hole once
 
 ## Workflow follow-up
 
