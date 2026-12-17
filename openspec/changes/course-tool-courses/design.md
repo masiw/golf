@@ -81,8 +81,18 @@ course file, then the list. Rows are not a default, so the file always has them;
 After writing, the panel emits `files_written(paths)`, and the plugin calls the editor's
 `get_resource_filesystem().update_file()` for each, so the dock shows them.
 
-A write that fails stops the sequence, logs and shows the failure as saving does, and leaves what was written: a hole
-file on no course is a draft; a course file not in the list fails the course tests, which name it.
+A write that fails stops the sequence and rolls it back, so a failed creation leaves the project as it was: the files
+this creation wrote are removed (`DirAccess.remove_absolute`), the hole or course appended in memory is taken out
+again, and the course or list keeps the unsaved mark and edits it had. The failure is logged and shown as saving does.
+Without the rollback, a course file left out of a list that failed to save would fail the course tests. If removing a
+file fails too, that is logged and shown with the path, for the developer to delete by hand. Tests force a failure by
+pointing the course, or the list, at a path in a folder that does not exist.
+
+The new hole is broken on purpose (no tee, no cup, par 0), and the course it joins is saved with it, so the course
+tests fail until the hole is drawn. That is the same as a hole painted broken and saved from the tool, which
+`course-tool` already allows ("Saving a broken hole"): `hole-format` checks the data that is committed, not every
+state while a course is being designed. A starter hole that passes the checks was considered and turned down, so that
+a new hole starts blank.
 
 ### File names and directories
 
@@ -99,7 +109,8 @@ something other than a `CourseList` is treated the same. In both cases the tree 
 file that exists but cannot be parsed is not guarded: Godot's loader logs its own errors, which is right for a broken
 file the developer has to fix, and the spec promises no silence for it.
 
-Drafts are found when the Add draft menu opens: the `HoleData` files in `holes_dir` that no course in the list contains (`course_edit.gd`, given the list and the loaded holes).
+Drafts are found when the Add draft menu opens: the `HoleData` files in `holes_dir` that no course in the list
+contains (`course_edit.gd`, given the list and the loaded holes).
 
 ### Following changes elsewhere
 

@@ -35,11 +35,13 @@
   panel suite: "Moving a hole", "Moving a course", "Ends of the order", "Renaming a course", "Removing a hole", "Last
   hole of a course", "Adding a draft", "Undoing and redoing course edits", and "Course edits in the same history"
   (a paint stroke then a hole move undo in reverse order). Verify with `tools/run_tests.sh course_tool`
-- [ ] 4.3 Add creating a hole and creating a course (design.md: write order, `FLAG_CHANGE_PATH`, `files_written`
-  signal, failures shown and logged). Tests: "New hole on a course" (read the files back with
+- [ ] 4.3 Add creating a hole and creating a course (design.md: write order, `FLAG_CHANGE_PATH`, `files_written` signal,
+  a failed write rolled back, shown and logged). Tests: "New hole on a course" (read the files back with
   `ResourceLoader.CACHE_MODE_IGNORE`), "New hole is shown with its problems", "Course with unsaved edits", "Undo after
-  creating a hole", "New course", "Empty name", "Course list with unsaved edits", "Undo after creating a course".
-  Verify with `tools/run_tests.sh course_tool`
+  creating a hole", "New course", "Empty name", "Course list with unsaved edits", "Undo after creating a course", "New
+  hole is broken until drawn" (the hole's problems match `HoleCheck.problems`), and the rollback: "Creating a hole
+  fails" and "Creating a course fails", with the course or the list pointed at a folder that does not exist, checking
+  that no new file is left and the course or list is as before. Verify with `tools/run_tests.sh course_tool`
 
 ## 5. The course column
 

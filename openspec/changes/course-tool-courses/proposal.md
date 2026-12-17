@@ -17,7 +17,8 @@ gap in that.
   and highlighted in the list when it is on a course.
 - Creating a hole in a course: a blank hole, 10 by 12 rough tiles with par 0, named "New hole", in a new hole file,
   added at the end of the course. The file is written and the course saved at once, so the project never has a hole
-  file half-added. Its problems show at once (no tee, no cup, par), as for any broken hole.
+  file half-added; a write that fails is rolled back. Its problems show at once (no tee, no cup, par), as for any
+  broken hole, and the course tests fail until it is drawn, as for any hole saved broken from the tool.
 - Creating a course: asks for its name, writes a new course file with one new blank hole, and adds the course at the
   end of the course list, saving the list at once. A course is never created empty, as a course needs a hole.
 - Editing courses, each one step in the editor's undo history that marks the course or the list unsaved: renaming a

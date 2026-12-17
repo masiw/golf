@@ -59,6 +59,15 @@ step.
 - **WHEN** a hole is created on that course
 - **THEN** the course file has the moved holes and the new hole, and the course is no longer shown as unsaved
 
+#### Scenario: New hole is broken until drawn
+- **WHEN** a hole is created on a course
+- **THEN** the course check fails for that hole until it has a tee, a cup with green next to it and a par, as for any
+  hole saved broken from the course tool
+
+#### Scenario: Creating a hole fails
+- **WHEN** the new hole file or the course cannot be written
+- **THEN** the course tool shows the failure, the course has its holes as before, and no new hole file is left
+
 #### Scenario: Undo after creating a hole
 - **GIVEN** a hole of a course was moved up, and then a hole was created on that course
 - **WHEN** an edit is undone
@@ -71,7 +80,8 @@ file and the course list SHALL be written at once. Creating a course is not an u
 
 #### Scenario: New course
 - **WHEN** a course named "Lakeside" is created
-- **THEN** reading the files again gives a new course file named "Lakeside" with one new blank hole
+- **THEN** reading the files again gives a new course file, which replaces no existing file, whose course is named
+  "Lakeside" and has one new blank hole
 - **AND** the course list ends with that course, after the other courses, which are unchanged
 
 #### Scenario: Empty name
@@ -82,6 +92,11 @@ file and the course list SHALL be written at once. Creating a course is not an u
 - **GIVEN** courses were moved in the list in the course tool and not saved
 - **WHEN** a course is created
 - **THEN** the course list file has the moved courses and the new one, and the list is no longer shown as unsaved
+
+#### Scenario: Creating a course fails
+- **WHEN** the new hole file, the new course file or the course list cannot be written
+- **THEN** the course tool shows the failure, the course list has its courses as before, and neither a new course file
+  nor a new hole file is left
 
 #### Scenario: Undo after creating a course
 - **GIVEN** a hole was painted, and then a course was created
@@ -161,10 +176,10 @@ save them, and closing the editor with any of them unsaved SHALL ask first, as f
 ## MODIFIED Requirements
 
 ### Requirement: Saving holes
-Every edit of a hole made in the course tool SHALL mark the hole as unsaved until it is saved. Undoing or redoing an edit made in
-the course tool is an edit too, even when it brings the hole back to how it was saved. Saving writes the hole to its own
-file and clears the mark. The editor's own save SHALL also save every unsaved hole, and closing the editor with unsaved
-holes SHALL ask first. A hole that is not a file of its own can be edited but not saved by the tool.
+Every edit of a hole made in the course tool SHALL mark the hole as unsaved until it is saved. Undoing or redoing an
+edit made in the course tool is an edit too, even when it brings the hole back to how it was saved. Saving writes the
+hole to its own file and clears the mark. The editor's own save SHALL also save every unsaved hole, and closing the
+editor with unsaved holes SHALL ask first. A hole that is not a file of its own can be edited but not saved by the tool.
 
 #### Scenario: Edits mark the hole unsaved
 - **WHEN** a tile is painted, a row or column is added or removed, or par is changed in the course tool
