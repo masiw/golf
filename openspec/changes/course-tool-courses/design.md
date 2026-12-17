@@ -75,9 +75,13 @@ course: the add to the other course is undone first.
 ### Creating writes at once, in dependency order
 
 New hole: a `HoleData` with "New hole", par 0 and `NEW_HOLE_SIZE` (10 by 12, the width and the shortest height of the
-existing holes) rows of `HoleEdit.FILL`, saved with `ResourceSaver.FLAG_CHANGE_PATH` to the next free path, then
-appended to the course, and the course saved (with any unsaved edits it had). New course: the hole file, then the
-course file, then the list. Rows are not a default, so the file always has them; `HoleData`'s default stays empty.
+existing holes) rows of `HoleEdit.FILL`. A new resource has no `resource_path`, so every new file is written with an
+explicit path: `ResourceSaver.save(resource, path, ResourceSaver.FLAG_CHANGE_PATH)`, the path from `next_file`, which
+also sets the resource's path for later saves. Existing files (the course a hole joins, the list) are saved to their
+own path. New hole: the hole file at the next `hole_NN.tres`, then the hole appended to the course and the course saved
+(with any unsaved edits it had). New course: a `CourseData` with the given name and the new hole, then the hole file,
+the course file at the next `course_NN.tres`, the course appended to the list and the list saved. Rows are not a
+default, so the file always has them; `HoleData`'s default stays empty.
 After writing, the panel emits `files_written(paths)`, and the plugin calls the editor's
 `get_resource_filesystem().update_file()` for each, so the dock shows them.
 
@@ -85,8 +89,21 @@ A write that fails stops the sequence and rolls it back, so a failed creation le
 this creation wrote are removed (`DirAccess.remove_absolute`), the hole or course appended in memory is taken out
 again, and the course or list keeps the unsaved mark and edits it had. The failure is logged and shown as saving does.
 Without the rollback, a course file left out of a list that failed to save would fail the course tests. If removing a
-file fails too, that is logged and shown with the path, for the developer to delete by hand. Tests force a failure by
-pointing the course, or the list, at a path in a folder that does not exist.
+file fails too, that is logged and shown with the path, for the developer to delete by hand.
+
+### Testing failed writes without logged errors
+
+A real failed save logs an engine error, and the panel logs the failure too; the test runner fails any test that logs
+an error, and that rule stays. So the panel does its file work through three replaceable callables: `write_file`
+(`ResourceSaver.save` with a path and flags), `remove_file` (`DirAccess.remove_absolute`) and `report_failure`
+(`push_error` with the course tool prefix). Tests of the failure paths give the panel a `write_file` that returns an
+error at a chosen step without writing, and a `report_failure` that records its messages, then assert the rollback, the
+message shown under the buttons and the recorded report. Nothing is logged because nothing fails in the engine; the
+runner still fails these tests on any other error. The default callables are what the editor uses, and every other
+test runs with them, writing real files under `user://`.
+
+Alternative: run the failure cases in a separate Godot process and read its output. Rejected: a second runner, slower
+and harder to read, for what the replaceable callables test directly.
 
 The new hole is broken on purpose (no tee, no cup, par 0), and the course it joins is saved with it, so the course
 tests fail until the hole is drawn. That is the same as a hole painted broken and saved from the tool, which
