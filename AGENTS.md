@@ -222,7 +222,8 @@ draft: allowed, but neither played nor checked.
 ## Planned work (issues and `todo.md`)
 
 The work for 1.0 is broken down in GitHub issues (`gh issue list`), grouped into milestones that follow the brief:
-Foundations, Course tool, Look and sound, Content, Release.
+Course tool (done), Game mechanics, Foundations, Look and sound, Content, App extras, Release.
+`todo.md` lists them in the order they are planned.
 
 - An `epic` issue is a big feature. Its sub-issues are about one pull request each.
 - `spec` marks work that changes rules, so it needs an OpenSpec change first. `question` marks an open decision;
