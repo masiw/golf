@@ -250,6 +250,32 @@ func test_file_that_cannot_be_restored_names_its_copy() -> void:
 	assert_true(reports[-1].contains(first.resource_path + ".bak"), reports[-1])
 	assert_eq(_contents()[file + ".bak"], before[file], "the copy has the last version")
 	assert_eq(panel.course_tree.message.text, "\n".join(reports), "both shown")
+	# The next save fails too, now with the damaged file in place. The good copy must survive it.
+	_fail_write(panel, 1)
+	panel.save_courses()
+	assert_eq(_contents()[file + ".bak"], before[file], "the copy is not replaced by the damaged file")
+	panel.rename_file = func(from: String, to: String) -> Error: return DirAccess.rename_absolute(from, to)
+	_fail_write(panel, 1)
+	panel.save_courses()
+	assert_eq(_contents(), before, "once it can be restored, the file is as before, with no copy left")
+	assert_eq(panel.save_courses(), PackedStringArray(), "and the next save works")
+	assert_eq((_read(first.resource_path) as CourseData).course_name, "Hills")
+	assert_eq(_contents().size(), before.size(), "no copy left")
+
+
+func test_copies_from_before_are_neither_used_nor_replaced() -> void:
+	# Left by an earlier session, or because it could not be removed after a save.
+	var panel := _project_panel()
+	var first := panel.course_list.courses[0]
+	FileAccess.open(first.resource_path + ".bak", FileAccess.WRITE).store_string("older")
+	var before := _contents()
+	_fail_write(panel, 1)
+	panel.rename_course(first, "Hills")
+	panel.save_courses()
+	assert_eq(_contents(), before, "a failed save restores the file as it was, not the older copy")
+	assert_eq(panel.save_courses(), PackedStringArray(), "a save that works")
+	assert_eq(_contents()[first.resource_path.get_file() + ".bak"], "older", "leaves it alone")
+	assert_eq(_contents().size(), before.size(), "no other copy left")
 
 
 # Creating a hole.

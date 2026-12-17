@@ -100,6 +100,9 @@ var undo_redo: Object
 
 ## The holes, courses and course list with unsaved edits made in the tool. The list of courses reads it too.
 var _unsaved: Dictionary[Resource, bool] = {}
+## The copies that could not be put back after a failed write, by the path of their file: its last good version,
+## while the file itself may be damaged.
+var _kept_backups: Dictionary[String, String] = {}
 ## The edit each resize button makes, by its key in resize_buttons.
 var _resizes: Dictionary[StringName, Callable] = {}
 ## The panel's own history, freed with the panel. An Object, not reference counted.
@@ -344,12 +347,15 @@ func _write(resource: Resource) -> PackedStringArray:
 
 
 ## Writes `resource` over its file. A write that fails can leave part of a file (e.g. on a full disk), so the old
-## file is copied aside first and put back then. Returns what failed, nothing when it was written.
+## file is copied aside first and put back then. A copy that could not be put back is kept for the next try, as
+## the file may be damaged by then. Returns what failed, nothing when it was written.
 func _replace_file(resource: Resource) -> PackedStringArray:
 	var path := resource.resource_path
-	var backup := path + ".bak"
-	var has_backup := FileAccess.file_exists(path)
-	if has_backup:
+	var backup: String = _kept_backups.get(path, "")
+	var has_backup := not backup.is_empty() and FileAccess.file_exists(backup)
+	if not has_backup and FileAccess.file_exists(path):
+		has_backup = true
+		backup = _free_backup_path(path)
 		var copy_error: Error = copy_file.call(path, backup)
 		if copy_error != OK:
 			# The file itself is untouched. Only part of a copy may be left.
@@ -361,13 +367,27 @@ func _replace_file(resource: Resource) -> PackedStringArray:
 	if error != OK:
 		failures.append(save_failure(path, error))
 	if has_backup and error == OK:
-		# Harmless if it fails: the file is written, and the next save replaces the copy.
+		# Harmless if it fails: the file is written, and the next save makes a copy of its own.
 		remove_file.call(backup)
+		_kept_backups.erase(path)
 	elif has_backup:
 		var restore_error: Error = rename_file.call(backup, path)
-		if restore_error != OK:
+		if restore_error == OK:
+			_kept_backups.erase(path)
+		else:
+			_kept_backups[path] = backup
 			failures.append("Could not restore %s, its last version is in %s: %s" % [path, backup, error_string(restore_error)])
 	return failures
+
+
+## Where to copy the file at `path`: no existing copy is replaced, as it may be the only good version of the file.
+static func _free_backup_path(path: String) -> String:
+	var backup := path + ".bak"
+	var number := 1
+	while FileAccess.file_exists(backup):
+		number += 1
+		backup = "%s.bak%d" % [path, number]
+	return backup
 
 
 # Course edits. Each is one undo step that finds its hole or course by identity, not by a stored array: creating
