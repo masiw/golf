@@ -5,8 +5,8 @@ It changes rarely; when a decision here changes, update this page in its own PR.
 
 ## The game
 
-A turn-based golf game on a tile grid, seen from above, played in portrait with one finger. Each shot is a tap
-on a target tile followed by a two-step swing: lock the direction, then the power.
+A turn-based golf game on a tile grid, seen from above, played in portrait with one finger. The swing is
+simple, intuitive and fun, which includes being a bit challenging: a good shot takes skill.
 The working title is "Golf"; the final name is still open.
 
 **Audience:** casual players with a few minutes to spare, on a bus or in a queue. The game must be quick to learn,
@@ -37,7 +37,8 @@ forgiving, and easy to put down after a hole or two and pick up again later.
   profiles to choose from.
 - **Resume a course:** a player can leave a course at any time, also by closing the app, and later continue
   where they left off. One course can be in progress at a time.
-- **Difficulty comes from course design only.** There is one set of rules and no difficulty setting.
+- **Difficulty comes from course design only.** The swing is the same on every course, and courses get harder
+through their design. There is no difficulty setting.
 
 ### Screens
 
