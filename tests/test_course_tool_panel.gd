@@ -208,7 +208,7 @@ func test_saving_a_hole() -> void:
 	_paint(panel, Vector2i(1, 1), TileKind.Type.HOLE)
 	panel.resize_buttons[&"add_top"].pressed.emit()
 	panel.par_buttons[3].pressed.emit()
-	assert_true(panel.unsaved_status().contains("Save changes to these holes before closing?\n" + SAVE_PATH),
+	assert_true(panel.unsaved_status().contains("Save changes to these holes and courses before closing?\n" + SAVE_PATH),
 			"closing asks to save it")
 	panel.save_button.pressed.emit()
 	var saved: HoleData = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
@@ -284,7 +284,7 @@ func test_closing_warns_about_every_unsaved_hole() -> void:
 	panel.hole = with_file
 	_paint(panel, Vector2i(1, 0), TileKind.Type.GREEN)
 	status = panel.unsaved_status()
-	assert_true(status.contains("Save changes to these holes before closing?\n" + SAVE_PATH), "asks to save: %s" % status)
+	assert_true(status.contains("Save changes to these holes and courses before closing?\n" + SAVE_PATH), "asks to save: %s" % status)
 	assert_true(status.contains(embedded.resource_path), "still names the embedded hole")
 	panel.save_all()
 	DirAccess.remove_absolute(SAVE_PATH)

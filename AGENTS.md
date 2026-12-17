@@ -156,8 +156,8 @@ Don't edit them by hand.
 | `holes/hole_NN.tres` | Hole data. Each `courses/course_NN.tres` lists its holes in order |
 | `courses/course_list.tres` | The courses in playing order; the game starts on the first |
 | `ui/theme.tres` | Global UI theme (set in project settings) |
-| `addons/course_tool/` | Course tool, an editor plugin that never ships: `plugin.cfg`, `plugin.gd` (the Course tab, wiring only, plus the editor's save and quit hooks; hands the editor's undo history to the panel), `hole_panel.gd` (the tab: palette, par, the hole checks (`HoleCheck.problems`) and Save left of the view, resize buttons around the grid; records each edit as an undo step, tracks unsaved holes and saves them), `hole_view.gd` (view of the selected hole, tiles drawn with `TileDrawing`; painting with the mouse, reporting each finished stroke), `hole_edit.gd` (static editing rules on rows: paint, stroke line, add and remove rows and columns) |
-| `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `test_*.gd` suites (`test_export_presets.gd` checks that every export preset leaves out the course tool) |
+| `addons/course_tool/` | Course tool, an editor plugin that never ships: `plugin.cfg`, `plugin.gd` (the Course tab, wiring only, plus the editor's save and quit hooks; hands the editor's undo history to the panel, loads the course list when the tab first opens), `hole_panel.gd` (the tab: the list of courses, then palette, par, the hole checks (`HoleCheck.problems`) and Save left of the view, resize buttons around the grid; makes every edit of holes and courses as an undo step, creates holes and courses, tracks what is unsaved and saves it), `course_tree.gd` (the list of courses with its name field and buttons; only shows and asks, the panel edits), `course_edit.gd` (static rules for courses: new file names, the blank new hole, order, drafts), `hole_view.gd` (view of the selected hole, tiles drawn with `TileDrawing`; painting with the mouse, reporting each finished stroke), `hole_edit.gd` (static editing rules on rows: paint, stroke line, add and remove rows and columns) |
+| `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `course_tool_project.gd` (base for suites that edit courses: a small project under `user://`), `test_*.gd` suites (`test_export_presets.gd` checks that every export preset leaves out the course tool) |
 | `tools/` | `run_tests.sh` (test runner), `issue_status.sh` (moves an issue on the project board) |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
 | `.github/workflows/tests.yml` | CI: installs Godot on Linux and runs `tools/run_tests.sh` on every push |
@@ -174,11 +174,16 @@ In code, `HoleData.rows` is a `PackedStringArray`, one string per row, top to bo
 with characters mapped by `TileKind.CHAR_TO_TYPE`. Existing holes are 10 wide and 12, 16 or 22 tall.
 The grid edge is the course boundary, so holes need no border of `X` tiles; `X` may still be used anywhere in a hole.
 Hole `.tres` files are plain text and may be edited by hand. Selecting one in the editor shows it in the Course tab
-(the course tool), which paints tiles, resizes the grid, sets par, lists the hole's problems as you edit and saves the file. Every hole file states its `par`: its default, 0,
-fails the course check, so the editor never leaves it out when it saves. To add a hole, create the file and add it
-to its course, `courses/course_NN.tres` (an `ext_resource` entry plus the `holes` array).
-To add a course, create its file the same way and add it to `courses/course_list.tres` (an `ext_resource`
+(the course tool), which paints tiles, resizes the grid, sets par, lists the hole's problems as you edit and saves the file. Every finished hole file states its `par`: its default, 0,
+fails the course check, so the editor only leaves it out of a hole that has no par yet.
+
+Add holes and courses with the Course tab: "New hole" and "New course…" write the next `holes/hole_NN.tres` and
+`courses/course_NN.tres` and list them. A new hole is blank, so the course tests fail until it is drawn.
+By hand works too: create the hole file and add it to its course, `courses/course_NN.tres` (an `ext_resource` entry
+plus the `holes` array), or create the course file and add it to `courses/course_list.tres` (an `ext_resource`
 entry plus the `courses` array). The course tests fail for a course file that is not in the list.
+A hole is on at most one course, and once on it; the course tests name one that is not. A hole file on no course is a
+draft: allowed, but neither played nor checked.
 
 ## Conventions
 
@@ -205,8 +210,11 @@ entry plus the `courses` array). The course tests fail for a course file that is
   Keep new rule logic there, not in `game.gd`. `tests/test_main_scene.gd` drives the scene only for flow
   (input, state changes, HUD text).
 - Enabled editor plugins also run during headless editor runs: the import in `tools/run_tests.sh` and CI, and exports.
-  So the course tool's `_enter_tree` only builds its UI: no file access, saving or playing there.
+  So the course tool's `_enter_tree` only builds its UI: no file access, saving or playing there. It loads the courses
+  when the Course tab is first shown.
   The test run itself (`-s res://tests/run_tests.gd`) doesn't load editor plugins.
+- `ResourceSaver.save` does not give a new resource its path, not even with `FLAG_CHANGE_PATH`. Call `take_over_path`
+  afterwards, or a file saved next that uses the resource embeds it instead of referring to it.
 - Every export preset must exclude `addons/course_tool/*`, including the web preset when it is added.
   `tests/test_export_presets.gd` checks it.
 - In tests, every engine or script error logged during a test fails that test. Don't "fix" a failure by hiding the error.
@@ -266,7 +274,8 @@ Copilot reads `.github/copilot-instructions.md`, which repeats the rules it most
 ### Data and tables
 - A new tile type or club must be added to every table keyed by it (`CHAR_TO_TYPE`, `COLORS`, `NAMES`, `LIE_DISTANCE`, `NAMES`/`RANGE` in `clubs.gd`).
 - Holes on a course must follow `openspec/specs/hole-format/spec.md` by the time the PR merges (the course tests check it).
-  A new hole file must also be listed in a `courses/course_NN.tres`, and a new course file in `courses/course_list.tres`.
+  A new hole file must also be listed in a `courses/course_NN.tres`, unless it is meant as a draft, and a new course file
+  in `courses/course_list.tres`. No hole is on two courses, or twice on one.
 
 ### Work in progress
 - Broken game data during design is part of the workflow, not a defect. The course tool may create and save holes and
