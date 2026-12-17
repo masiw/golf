@@ -9,7 +9,7 @@
 
 ## 2. Courses follow changes
 
-- [ ] 2.1 In `scripts/course_data.gd` and `scripts/course_list.gd`, give `course_name`, `holes` and `courses` setters
+- [x] 2.1 In `scripts/course_data.gd` and `scripts/course_list.gd`, give `course_name`, `holes` and `courses` setters
   that call `emit_changed()`, and make `course_list.gd` `@tool`. Add tests in a new `tests/test_course_data.gd` that
   setting each property emits `changed`, and commit its `.gd.uid`. Verify with `tools/run_tests.sh course_data` and the
   full suite (the import picks up the `@tool` change)
