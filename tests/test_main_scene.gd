@@ -27,6 +27,11 @@ func _main(courses: Array[CourseData] = []) -> Node:
 	return add_node(main)
 
 
+func test_version_is_shown() -> void:
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	assert_eq(_main().version_label.text, "v" + version)
+
+
 ## A course named `course_name` of `hole_count` copies of the test hole, all par 4.
 func _course(hole_count := 1, course_name := "Test course") -> CourseData:
 	var course := CourseData.new()
