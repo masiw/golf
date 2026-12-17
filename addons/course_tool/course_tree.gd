@@ -240,7 +240,8 @@ func refresh() -> void:
 	if is_inside_tree() and course_list != null:
 		followed.append(course_list)
 		for course in course_list.courses:
-			if course != null:
+			# A broken list can have a course twice, or a hole; each is followed once.
+			if course != null and not followed.has(course):
 				followed.append(course)
 				for hole in course.holes:
 					if hole != null and not followed.has(hole):

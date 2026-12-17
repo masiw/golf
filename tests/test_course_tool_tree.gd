@@ -85,6 +85,25 @@ func test_missing_entries_are_shown() -> void:
 			PackedStringArray(["(missing course)", "Second", "1  (missing hole)", "2  D"]))
 
 
+func test_course_twice_in_the_list() -> void:
+	# The course tests fail for such a list, but the tool shows it. Following a course twice would log an error.
+	var panel := _project_panel()
+	var list := panel.course_list
+	var second := list.courses[1]
+	panel.course_list = null
+	list.courses = [second, second]
+	panel.course_list = list
+	assert_eq(panel.course_tree.shown_texts(), PackedStringArray(["Second", "1  D", "Second", "1  D"]), "both shown")
+	second.course_name = "Lakes"
+	assert_eq(panel.course_tree.shown_texts(), PackedStringArray(["Lakes", "1  D", "Lakes", "1  D"]), "both follow")
+	list.courses = [second]
+	assert_eq(panel.course_tree.shown_texts(), PackedStringArray(["Lakes", "1  D"]), "one taken out")
+	second.course_name = "Hills"
+	assert_eq(panel.course_tree.shown_texts(), PackedStringArray(["Hills", "1  D"]), "still followed")
+	list.courses = []
+	assert_false(second.changed.is_connected(panel.course_tree.refresh), "let go of")
+
+
 func test_no_course_list() -> void:
 	var panel := _project_panel()
 	panel.course_list_path = COURSES.path_join("none.tres")
