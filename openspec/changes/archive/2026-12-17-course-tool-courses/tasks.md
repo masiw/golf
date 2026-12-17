@@ -72,7 +72,7 @@
   hand still works; a hole is on at most one course; drafts are allowed) and the `tests/` row if it names suites.
   Confirm `todo.md` stays unticked (#29 is open) and `docs/` needs no change (only `docs/vision.md`, never edited), and
   say so in the PR description. Verify by reading each changed section against the specs
-- [ ] 7.2 At archive, update the Purpose of `openspec/specs/course-tool/spec.md` ("and in later changes its courses"
+- [x] 7.2 At archive, update the Purpose of `openspec/specs/course-tool/spec.md` ("and in later changes its courses"
   becomes a statement that it shows and edits the courses too), as deltas cannot change a Purpose. Verify with `openspec
   validate --all --strict`
 
