@@ -2,7 +2,7 @@
 
 ## 1. One course per hole (hole-format)
 
-- [ ] 1.1 In `tests/test_courses.gd`, add a helper returning one message per hole that is on two courses of a list or
+- [x] 1.1 In `tests/test_courses.gd`, add a helper returning one message per hole that is on two courses of a list or
   twice on one course, naming the hole's and the courses' files, and tests for "Shipped courses" (the shipped list
   passes), "Hole on two courses", "Hole twice on a course" and "Draft hole" (built lists, as `_left_out`'s test does).
   Verify with `tools/run_tests.sh courses`
