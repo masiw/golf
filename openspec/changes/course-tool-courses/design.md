@@ -32,8 +32,9 @@ A new `addons/course_tool/course_tree.gd`, a `VBoxContainer` with a `Tree` (cour
 children, "3  Dogleg right"), a name field for the chosen course, and buttons: Up, Down, Remove from course, New hole,
 Add draft (a popup menu of the drafts), New course, Save courses. The panel adds it as its first child, so the tab
 reads courses | hole sidebar | board. A trailing `*` marks unsaved courses, the list (on a heading above the tree) and
-unsaved holes. Buttons that cannot act (first item up, last hole of a course, no drafts) are disabled, as the resize
-buttons are at a limit.
+unsaved holes. Buttons that cannot act (first item up, last hole of a course) are disabled, as the resize buttons are at a
+limit. Drafts are only looked for when their menu opens, so without any it says "No drafts". A hole embedded in the
+course file cannot be removed either: it has no file to stay a draft in.
 
 `course_tree.gd` only shows and asks: it emits signals (`hole_chosen`, `move_requested`, `new_hole_requested`, ...)
 and the panel makes the edits. It is not called `course_list.gd`, which would mirror `scripts/course_list.gd`.
@@ -43,10 +44,12 @@ the editor's save and quit, which is where the hole work spent most of its effor
 
 ### Choosing a hole goes through the editor
 
-Choosing a hole in the tree makes the plugin call `EditorInterface.edit_resource(hole)`, so the inspector shows it too
-(where it is renamed) and `_edit` sets the panel's hole as for any selection. In tests, with no editor, the panel sets
-its hole itself. If editing the resource turns out to switch away from the Course tab, fall back to setting the
-panel's hole directly; the manual check decides.
+Choosing a hole in the tree sets the panel's hole and emits `hole_chosen`, for which the plugin calls
+`EditorInterface.edit_resource(hole)`, so the inspector shows it too (where it is renamed). The `_edit` this causes
+finds the hole already shown and changes nothing. In tests, with no editor, the panel works the same without it.
+
+What is chosen in the tree (a course or a hole, for the buttons to act on) is apart from the hole shown, which is
+marked with a background: choosing a course keeps its marked hole.
 
 ### Unsaved marks and saving for every resource
 
@@ -76,14 +79,15 @@ course: the add to the other course is undone first.
 
 New hole: a `HoleData` with "New hole", par 0 and `NEW_HOLE_SIZE` (10 by 12, the width and the shortest height of the
 existing holes) rows of `HoleEdit.FILL`. A new resource has no `resource_path`, so every new file is written with an
-explicit path: `ResourceSaver.save(resource, path, ResourceSaver.FLAG_CHANGE_PATH)`, the path from `next_file`, which
-also sets the resource's path for later saves. Existing files (the course a hole joins, the list) are saved to their
+explicit path, from `next_file`, and the resource then takes that path (`take_over_path`). Saving does not set it, not
+even with `FLAG_CHANGE_PATH`, which only lasts while the file is written; without a path, the hole would be embedded in
+the course instead of referred to. Existing files (the course a hole joins, the list) are saved to their
 own path. New hole: the hole file at the next `hole_NN.tres`, then the hole appended to the course and the course saved
 (with any unsaved edits it had). New course: a `CourseData` with the given name and the new hole, then the hole file,
 the course file at the next `course_NN.tres`, the course appended to the list and the list saved. Rows are not a
 default, so the file always has them; `HoleData`'s default stays empty.
-After writing, the panel emits `files_written(paths)`, and the plugin calls the editor's
-`get_resource_filesystem().update_file()` for each, so the dock shows them.
+Afterwards the panel emits `files_changed(paths)` with the new files, written or removed again by a rollback, and the
+plugin calls the editor's `get_resource_filesystem().update_file()` for each, so the dock shows what is there.
 
 A write that fails stops the sequence and rolls it back, so a failed creation leaves the project as it was: the files
 this creation wrote are removed (`DirAccess.remove_absolute`), the hole or course appended in memory is taken out
@@ -95,7 +99,7 @@ file fails too, that is logged and shown with the path, for the developer to del
 
 A real failed save logs an engine error, and the panel logs the failure too; the test runner fails any test that logs
 an error, and that rule stays. So the panel does its file work through three replaceable callables: `write_file`
-(`ResourceSaver.save` with a path and flags), `remove_file` (`DirAccess.remove_absolute`) and `report_failure`
+(`ResourceSaver.save` with a path), `remove_file` (`DirAccess.remove_absolute`) and `report_failure`
 (`push_error` with the course tool prefix). Tests of the failure paths give the panel a `write_file` that returns an
 error at a chosen step without writing, and a `report_failure` that records its messages, then assert the rollback, the
 message shown under the buttons and the recorded report. Nothing is logged because nothing fails in the engine; the
@@ -120,8 +124,8 @@ sorting. The panel has `holes_dir`, `courses_dir` and `course_list_path`, defaul
 
 ### Loading the course list
 
-The panel gets `course_list: CourseList`. The plugin loads it on the first `_make_visible(true)`, when
-`ResourceLoader.exists(path)`, so headless runs never read it and a missing file logs nothing. A file that loads as
+The panel gets `course_list: CourseList`. The plugin loads it on the first `_make_visible(true)`, and again each time the
+tab opens while there is none, when `ResourceLoader.exists(path)`, so headless runs never read it and a missing file logs nothing. A file that loads as
 something other than a `CourseList` is treated the same. In both cases the tree shows "No course list at <path>". A
 file that exists but cannot be parsed is not guarded: Godot's loader logs its own errors, which is right for a broken
 file the developer has to fix, and the spec promises no silence for it.

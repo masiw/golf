@@ -1,16 +1,26 @@
 @tool
 extends HBoxContainer
-## The course tool's Course tab: a sidebar (palette, par, checks, Save) left of a board with the hole view and
-## the resize buttons, which sit against the grid's edges.
+## The course tool's Course tab: the list of courses (course_tree.gd), then a sidebar for the shown hole
+## (palette, par, checks, Save), then a board with the hole view and the resize buttons, which sit against the
+## grid's edges. The one owner of undo, unsaved marks and saving, for holes, courses and the course list alike.
 ##
 ## The checks list what `HoleCheck.problems` finds in the hole, in its order and words, so the tool and the
 ## course tests cannot disagree. They follow the hole through `_refresh()`, like the other controls.
 ##
-## Built in code, with no file access until a hole is saved, so it can be created in headless editor runs.
-## Tracks which holes have unsaved edits made here, by resource, so the mark stays with its hole when
+## Built in code, with no file access until the courses are loaded (load_course_list(), by the plugin) or
+## something is saved, so it can be created in headless editor runs.
+## Tracks which holes and courses have unsaved edits made here, by resource, so the mark stays with its hole when
 ## another one is shown. Edits made elsewhere (inspector, text editor) are the editor's to track.
-## Every edit is one step in `undo_redo`; undoing or redoing it marks its hole unsaved again.
+## Every edit is one step in `undo_redo`; undoing or redoing it marks its hole or course unsaved again.
+## Creating a hole or a course is no step: it writes its files at once.
 
+## A hole was chosen in the list of courses, or created there, and is now shown.
+signal hole_chosen(hole: HoleData)
+## Files that creating a hole or a course wrote, or removed again because it failed.
+signal files_changed(paths: PackedStringArray)
+
+const CourseEdit := preload("res://addons/course_tool/course_edit.gd")
+const CourseTree := preload("res://addons/course_tool/course_tree.gd")
 const HoleView := preload("res://addons/course_tool/hole_view.gd")
 const HoleEdit := preload("res://addons/course_tool/hole_edit.gd")
 
@@ -35,8 +45,32 @@ var hole: HoleData:
 		hole = value
 		_listen(is_inside_tree())
 		view.hole = value
+		course_tree.shown_hole = value
 		_refresh()
 
+## The game's courses, or null while there is no course list.
+var course_list: CourseList:
+	set(value):
+		course_list = value
+		course_tree.course_list = value
+		_refresh()
+
+## Where new files go and the course list is. Tests use a folder of their own.
+var holes_dir := "res://holes/"
+var courses_dir := "res://courses/"
+var course_list_path := "res://courses/course_list.tres"
+
+## How files are written and removed, and failures logged. Tests replace them to make a write fail without the
+## engine logging an error.
+var write_file := func(resource: Resource, path: String) -> Error:
+	return ResourceSaver.save(resource, path)
+var remove_file := func(path: String) -> Error:
+	return DirAccess.remove_absolute(path)
+var report_failure := func(failure: String) -> void:
+	push_error("Course tool: " + failure)
+
+## The list of courses, with its buttons.
+var course_tree: CourseTree
 var view: HoleView
 ## One toggle button per tile type, in a ButtonGroup; the pressed one is the view's paint_type.
 var palette_buttons: Dictionary[TileKind.Type, Button] = {}
@@ -60,8 +94,8 @@ var save_message: Label
 ## Defaults to a core UndoRedo of the panel's own, which tests undo and redo through.
 var undo_redo: Object
 
-## The holes with unsaved edits made in the tool.
-var _unsaved: Dictionary[HoleData, bool] = {}
+## The holes, courses and course list with unsaved edits made in the tool. The list of courses reads it too.
+var _unsaved: Dictionary[Resource, bool] = {}
 ## The edit each resize button makes, by its key in resize_buttons.
 var _resizes: Dictionary[StringName, Callable] = {}
 ## The panel's own history, freed with the panel. An Object, not reference counted.
@@ -70,6 +104,20 @@ var _own_undo_redo := UndoRedo.new()
 
 func _init() -> void:
 	undo_redo = _own_undo_redo
+	course_tree = CourseTree.new()
+	course_tree.unsaved = _unsaved
+	course_tree.find_drafts = drafts
+	course_tree.hole_chosen.connect(_show_chosen)
+	course_tree.rename_requested.connect(rename_course)
+	course_tree.move_hole_requested.connect(move_hole)
+	course_tree.move_course_requested.connect(move_course)
+	course_tree.remove_hole_requested.connect(remove_hole)
+	course_tree.add_draft_requested.connect(add_draft)
+	course_tree.new_hole_requested.connect(create_hole)
+	course_tree.new_course_requested.connect(create_course)
+	course_tree.save_requested.connect(save_courses)
+	add_child(course_tree)
+
 	# The sidebar scrolls, so a long list of problems never pushes Save out of reach or grows the tab.
 	var sidebar_scroll := ScrollContainer.new()
 	sidebar_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -189,14 +237,19 @@ func _notification(what: int) -> void:
 			_own_undo_redo.free()
 
 
-## Whether `a_hole` has edits made in the tool that are not saved.
-func is_unsaved(a_hole: HoleData) -> bool:
-	return _unsaved.has(a_hole)
+## Loads the course list from its file. Without one, or with a file that is no course list, the tab says so.
+func load_course_list() -> void:
+	course_list = load(course_list_path) as CourseList if ResourceLoader.exists(course_list_path) else null
 
 
-## Whether `a_hole` is a file of its own, which the tool can save it to.
-func can_save(a_hole: HoleData) -> bool:
-	return a_hole != null and not a_hole.resource_path.is_empty() and not a_hole.resource_path.contains("::")
+## Whether `resource` (a hole, a course or the course list) has edits made in the tool that are not saved.
+func is_unsaved(resource: Resource) -> bool:
+	return _unsaved.has(resource)
+
+
+## Whether `resource` is a file of its own, which the tool can save it to.
+func can_save(resource: Resource) -> bool:
+	return CourseEdit.has_own_file(resource)
 
 
 ## Writes `a_hole` to its file and clears its unsaved mark. When writing fails, the hole stays unsaved and
@@ -211,17 +264,23 @@ func save(a_hole: HoleData) -> Error:
 	return error
 
 
-## Saves every unsaved hole that has a file of its own. Returns a failure message per hole that could not
-## be written (see save()), so none when everything was saved; the message under Save lists them all.
-func save_all() -> PackedStringArray:
-	var failures := PackedStringArray()
-	for a_hole: HoleData in _unsaved.keys():
-		if can_save(a_hole):
-			var error := _write(a_hole)
-			if error != OK:
-				failures.append(save_failure(a_hole.resource_path, error))
-	save_message.text = "\n".join(failures)
+## Saves every course with unsaved edits, and the course list when its order was edited. Returns a failure
+## message for each that could not be written, also shown under the list's buttons.
+func save_courses() -> PackedStringArray:
+	course_tree.commit_name()
+	var failures := _write_unsaved(false)
+	course_tree.show_message("\n".join(failures))
 	_refresh()
+	return failures
+
+
+## Saves every unsaved hole, course and course list that has a file of its own. Returns a failure message for
+## each that could not be written (see save()), so none when everything was saved; the messages under the Save
+## buttons list them all.
+func save_all() -> PackedStringArray:
+	var failures := _write_unsaved(true)
+	save_message.text = "\n".join(failures)
+	failures.append_array(save_courses())
 	return failures
 
 
@@ -230,37 +289,219 @@ static func save_failure(path: String, error: Error) -> String:
 	return "Could not save %s: %s" % [path, error_string(error)]
 
 
-## What the editor asks before closing with unsaved holes, or "" with none. Lists every unsaved hole: those
-## with a file of their own by path (saving writes them), the others by path or name, as ones the tool
-## cannot save, so their edits are not lost without a warning.
+## What the editor asks before closing with unsaved edits, or "" with none. Lists every unsaved hole and course,
+## and the course list: those with a file of their own by path (saving writes them), the others by path or name,
+## as ones the tool cannot save, so their edits are not lost without a warning.
 func unsaved_status() -> String:
+	course_tree.commit_name()
 	var saveable := PackedStringArray()
 	var others := PackedStringArray()
-	for a_hole: HoleData in _unsaved:
-		if can_save(a_hole):
-			saveable.append(a_hole.resource_path)
+	for resource: Resource in _unsaved:
+		if can_save(resource):
+			saveable.append(resource.resource_path)
 		else:
-			others.append(a_hole.resource_path if not a_hole.resource_path.is_empty() else a_hole.hole_name)
+			others.append(resource.resource_path if not resource.resource_path.is_empty() else _name_of(resource))
 	if saveable.is_empty() and others.is_empty():
 		return ""
 	var lines := PackedStringArray()
 	if not saveable.is_empty():
-		lines.append("Save changes to these holes before closing?")
+		lines.append("Save changes to these holes and courses before closing?")
 		lines.append_array(saveable)
 	if not others.is_empty():
-		lines.append("These holes have unsaved changes that the course tool cannot save, as they are not files of their own:")
+		lines.append("These have unsaved changes that the course tool cannot save, as they are not files of their own:")
 		lines.append_array(others)
 	return "\n".join(lines)
 
 
-## Writes `a_hole` to its file: clears its unsaved mark, or logs the failure. The callers show the message.
-func _write(a_hole: HoleData) -> Error:
-	var error := ResourceSaver.save(a_hole)
+static func _name_of(resource: Resource) -> String:
+	if resource is HoleData:
+		return (resource as HoleData).hole_name
+	return (resource as CourseData).course_name if resource is CourseData else "the course list"
+
+
+## Writes the unsaved holes, or the unsaved courses and course list. Returns a message for each failure.
+func _write_unsaved(holes: bool) -> PackedStringArray:
+	var failures := PackedStringArray()
+	for resource: Resource in _unsaved.keys():
+		if resource is HoleData == holes and can_save(resource):
+			var error := _write(resource)
+			if error != OK:
+				failures.append(save_failure(resource.resource_path, error))
+	return failures
+
+
+## Writes `resource` to its file: clears its unsaved mark, or logs the failure. The callers show the message.
+func _write(resource: Resource) -> Error:
+	var error: Error = write_file.call(resource, resource.resource_path)
 	if error == OK:
-		_unsaved.erase(a_hole)
+		_unsaved.erase(resource)
 	else:
-		push_error("Course tool: " + save_failure(a_hole.resource_path, error))
+		report_failure.call(save_failure(resource.resource_path, error))
 	return error
+
+
+# Course edits. Each is one undo step that finds its hole or course by identity, not by a stored array: creating
+# is no step, and undoing an earlier edit must not drop what was created since.
+
+## The holes that can be added to a course: those in the holes folder that are on no course.
+func drafts() -> Array[HoleData]:
+	var holes: Array[HoleData] = []
+	if course_list == null:
+		return holes
+	for file in DirAccess.get_files_at(holes_dir):
+		if file.get_extension() == "tres":
+			var found := load(holes_dir.path_join(file)) as HoleData
+			if found != null:
+				holes.append(found)
+	return CourseEdit.drafts(course_list, holes)
+
+
+## Renames `course`. A name that is empty or only spaces is not taken.
+func rename_course(course: CourseData, course_name: String) -> void:
+	var new_name := course_name.strip_edges()
+	if new_name.is_empty() or new_name == course.course_name:
+		return
+	view.end_stroke()
+	_record("Rename course", course, &"course_name", course.course_name, new_name, true)
+
+
+## Moves `a_hole` up (`step` -1) or down (1) on `course`, unless it is at that end.
+func move_hole(course: CourseData, a_hole: HoleData, step: int) -> void:
+	if not CourseEdit.can_move(course.holes, a_hole, step):
+		return
+	var index := course.holes.find(a_hole)
+	_record_calls("Move hole", _place_hole.bind(course, a_hole, index + step), _place_hole.bind(course, a_hole, index))
+
+
+## Moves `course` up (`step` -1) or down (1) in the course list, unless it is at that end.
+func move_course(course: CourseData, step: int) -> void:
+	if not CourseEdit.can_move(course_list.courses, course, step):
+		return
+	var index := course_list.courses.find(course)
+	_record_calls("Move course", _place_course.bind(course_list, course, index + step),
+			_place_course.bind(course_list, course, index))
+
+
+## Takes `a_hole` off `course`, unless it is the only one. Its file stays: the hole is a draft.
+func remove_hole(course: CourseData, a_hole: HoleData) -> void:
+	if not CourseEdit.can_remove(course, a_hole):
+		return
+	_record_calls("Remove hole from course", _take_hole.bind(course, a_hole),
+			_insert_hole.bind(course, a_hole, course.holes.find(a_hole)))
+
+
+## Adds `a_hole` to the end of `course`, unless it is on a course already.
+func add_draft(course: CourseData, a_hole: HoleData) -> void:
+	if CourseEdit.is_on_a_course(course_list, a_hole):
+		return
+	_record_calls("Add hole to course", _insert_hole.bind(course, a_hole, course.holes.size()),
+			_take_hole.bind(course, a_hole))
+
+
+func _place_hole(course: CourseData, a_hole: HoleData, index: int) -> void:
+	course.holes = CourseEdit.moved(course.holes, a_hole, index)
+	_mark_unsaved(course)
+
+
+func _insert_hole(course: CourseData, a_hole: HoleData, index: int) -> void:
+	course.holes = CourseEdit.inserted(course.holes, a_hole, index)
+	_mark_unsaved(course)
+
+
+func _take_hole(course: CourseData, a_hole: HoleData) -> void:
+	course.holes = CourseEdit.without(course.holes, a_hole)
+	_mark_unsaved(course)
+
+
+func _place_course(list: CourseList, course: CourseData, index: int) -> void:
+	list.courses = CourseEdit.moved(list.courses, course, index)
+	_mark_unsaved(list)
+
+
+## Creates a blank hole at the end of `course` and shows it. Writes the hole's new file and the course, with any
+## unsaved edits it had. Returns whether that worked; if not, everything is as before.
+func create_hole(course: CourseData) -> bool:
+	_finish_edits()
+	if not can_save(course):
+		return false
+	var new_hole := CourseEdit.blank_hole()
+	var created := _create({new_hole: CourseEdit.next_file(holes_dir, "hole_")}, course, &"holes")
+	if created:
+		_show_chosen(new_hole)
+	return created
+
+
+## Creates a course with one blank hole at the end of the course list and shows the hole. Writes both new files
+## and the list, with any unsaved edits it had. Returns whether that worked; if not, everything is as before.
+## A name that is empty or only spaces creates nothing.
+func create_course(course_name: String) -> bool:
+	_finish_edits()
+	if course_name.strip_edges().is_empty() or not can_save(course_list):
+		return false
+	var new_hole := CourseEdit.blank_hole()
+	var course := CourseData.new()
+	course.course_name = course_name.strip_edges()
+	course.holes = [new_hole]
+	var created := _create({
+		new_hole: CourseEdit.next_file(holes_dir, "hole_"),
+		course: CourseEdit.next_file(courses_dir, "course_"),
+	}, course_list, &"courses")
+	if created:
+		_show_chosen(new_hole)
+	return created
+
+
+## Writes new resources to their files, in order, then adds the last one to the end of `parent`'s array
+## `property` and writes `parent`. A failed write is rolled back: the new files are removed, and `parent` keeps
+## the array and the unsaved mark it had.
+func _create(new_files: Dictionary[Resource, String], parent: Resource, property: StringName) -> bool:
+	var before: Array = parent.get(property)
+	var failed_path := ""
+	var error := OK
+	var tried := PackedStringArray()
+	for resource: Resource in new_files:
+		tried.append(new_files[resource])
+		error = write_file.call(resource, new_files[resource])
+		if error != OK:
+			failed_path = new_files[resource]
+			break
+		# Saving does not give it its path. Without one, the next file would contain it instead of refer to it.
+		resource.take_over_path(new_files[resource])
+	if error == OK:
+		parent.set(property, CourseEdit.inserted(before, new_files.keys().back(), before.size()))
+		error = write_file.call(parent, parent.resource_path)
+		if error != OK:
+			failed_path = parent.resource_path
+			parent.set(property, before)
+	var failures := PackedStringArray()
+	if error == OK:
+		_unsaved.erase(parent)
+	else:
+		failures.append(save_failure(failed_path, error))
+		for path in tried:
+			# The write that failed may have left part of its file.
+			if FileAccess.file_exists(path):
+				var remove_error: Error = remove_file.call(path)
+				if remove_error != OK:
+					failures.append("Could not remove %s, delete it by hand: %s" % [path, error_string(remove_error)])
+	for failure in failures:
+		report_failure.call(failure)
+	course_tree.show_message("\n".join(failures))
+	_refresh()
+	files_changed.emit(tried)
+	return error == OK
+
+
+## Ends a stroke still held and takes a course name still being typed, so they come before what follows.
+func _finish_edits() -> void:
+	view.end_stroke()
+	course_tree.commit_name()
+
+
+## Shows a hole from the list of courses. The plugin also selects it in the editor.
+func _show_chosen(a_hole: HoleData) -> void:
+	hole = a_hole
+	hole_chosen.emit(a_hole)
 
 
 func _resize_edit(side: String, add: bool) -> Callable:
@@ -303,19 +544,28 @@ func _on_stroke_finished(stroke_hole: HoleData, before: PackedStringArray, after
 	_record("Paint tiles", stroke_hole, &"rows", before, after, false)
 
 
-## Records the edit of `a_hole`'s `property` from `before` to `after` as one undo step, which also marks the
-## hole unsaved when it is done, undone or redone. With `apply`, committing sets the property and marks the
-## hole; without, the edit is already made and marked.
-func _record(action_name: String, a_hole: HoleData, property: StringName, before: Variant, after: Variant,
+## Records the edit of `resource`'s `property` from `before` to `after` as one undo step, which also marks the
+## resource unsaved when it is done, undone or redone. With `apply`, committing sets the property and marks the
+## resource; without, the edit is already made and marked.
+func _record(action_name: String, resource: Resource, property: StringName, before: Variant, after: Variant,
 		apply: bool) -> void:
 	# A stroke can end while the panel is being freed, after its own history is gone.
 	if undo_redo == null:
 		return
 	_start_action(action_name)
-	undo_redo.call(&"add_do_property", a_hole, property, after)
-	undo_redo.call(&"add_undo_property", a_hole, property, before)
-	_add_marks(a_hole)
+	undo_redo.call(&"add_do_property", resource, property, after)
+	undo_redo.call(&"add_undo_property", resource, property, before)
+	# The step's own resource, not the hole shown then.
+	_add_calls(_mark_unsaved.bind(resource), _mark_unsaved.bind(resource))
 	undo_redo.call(&"commit_action", apply)
+
+
+## Makes a course edit as one undo step of two calls on the panel, which also mark what they change unsaved.
+func _record_calls(action_name: String, do_call: Callable, undo_call: Callable) -> void:
+	_finish_edits()
+	_start_action(action_name)
+	_add_calls(do_call, undo_call)
+	undo_redo.call(&"commit_action")
 
 
 ## Starts an action. In the editor's history: the global one, whatever scene is open or wherever the hole
@@ -329,20 +579,20 @@ func _start_action(action_name: String) -> void:
 		undo_redo.call(&"force_fixed_history")
 
 
-## Adds the do and undo calls that mark `a_hole` unsaved: the step's own hole, not the one shown then.
-func _add_marks(a_hole: HoleData) -> void:
+## Adds a do and an undo call to the action: methods of the panel with their arguments bound in one bind().
+func _add_calls(do_call: Callable, undo_call: Callable) -> void:
 	if undo_redo is UndoRedo:
 		var history := undo_redo as UndoRedo
-		history.add_do_method(_mark_unsaved.bind(a_hole))
-		history.add_undo_method(_mark_unsaved.bind(a_hole))
+		history.add_do_method(do_call)
+		history.add_undo_method(undo_call)
 	else:
-		undo_redo.call(&"add_do_method", self, &"_mark_unsaved", a_hole)
-		undo_redo.call(&"add_undo_method", self, &"_mark_unsaved", a_hole)
+		undo_redo.callv(&"add_do_method", [self, do_call.get_method()] + do_call.get_bound_arguments())
+		undo_redo.callv(&"add_undo_method", [self, undo_call.get_method()] + undo_call.get_bound_arguments())
 
 
-func _mark_unsaved(a_hole: HoleData) -> void:
-	if a_hole != null:
-		_unsaved[a_hole] = true
+func _mark_unsaved(resource: Resource) -> void:
+	if resource != null:
+		_unsaved[resource] = true
 	_refresh()
 
 
@@ -351,6 +601,8 @@ func _mark_unsaved(a_hole: HoleData) -> void:
 func _refresh() -> void:
 	if view == null:
 		return
+	course_tree.no_list_text = "No course list at " + course_list_path
+	course_tree.refresh()
 	view.unsaved = is_unsaved(hole)
 	for key in resize_buttons:
 		resize_buttons[key].disabled = hole == null or _resizes[key].call(hole.rows) == hole.rows

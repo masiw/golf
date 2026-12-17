@@ -58,6 +58,12 @@ static func can_move(items: Array, item: Resource, step: int) -> bool:
 	return index >= 0 and index + step >= 0 and index + step < items.size()
 
 
+## Whether `hole` can be taken off `course`: not the only hole, as a course keeps one, nor a hole inside another
+## file, which would have no file left to be a draft in.
+static func can_remove(course: CourseData, hole: HoleData) -> bool:
+	return course != null and has_own_file(hole) and course.holes.size() > 1 and course.holes.has(hole)
+
+
 ## `items` with `item` moved to `index`. Unchanged when it is not in there.
 static func moved(items: Array, item: Resource, index: int) -> Array:
 	if not items.has(item):

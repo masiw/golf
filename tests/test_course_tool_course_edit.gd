@@ -107,6 +107,23 @@ func test_removing_and_inserting() -> void:
 	assert_eq(holes.size(), 3, "the array given is unchanged")
 
 
+func test_which_holes_can_be_removed() -> void:
+	var on_file := _named("On file")
+	on_file.resource_path = "user://test_course_edit_hole.tres"
+	var embedded := _named("Embedded")
+	embedded.resource_path = "user://course.tres::HoleData_1"
+	var course := CourseData.new()
+	course.holes = [on_file, embedded]
+	assert_true(CourseEdit.can_remove(course, on_file))
+	assert_false(CourseEdit.can_remove(course, embedded), "no file to keep")
+	assert_false(CourseEdit.can_remove(course, null), "no hole")
+	assert_false(CourseEdit.can_remove(null, on_file), "no course")
+	course.holes = [embedded]
+	assert_false(CourseEdit.can_remove(course, on_file), "not on the course")
+	course.holes = [on_file]
+	assert_false(CourseEdit.can_remove(course, on_file), "the last hole")
+
+
 func test_drafts_are_on_no_course() -> void:
 	var holes: Array[HoleData] = [_named("On first"), _named("Draft"), _named("On second"), _named("Other draft")]
 	var first := CourseData.new()

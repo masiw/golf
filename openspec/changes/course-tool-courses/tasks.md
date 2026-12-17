@@ -25,18 +25,19 @@
 
 ## 4. Panel: courses, edits and saving
 
-- [ ] 4.1 In `hole_panel.gd`, widen `_unsaved` and `_add_marks` to any `Resource`; add `course_list`, `holes_dir`,
+- [x] 4.1 In `hole_panel.gd`, widen `_unsaved` and `_add_marks` to any `Resource`; add `course_list`, `holes_dir`,
   `courses_dir` and `course_list_path`; make `save_all()` and `unsaved_status()` cover courses and the list, and add
-  saving the courses. Extend `tests/test_course_tool_panel.gd` with "Saving the courses", "Unsaved mark stays with its
+  saving the courses. Add `tests/test_course_tool_panel_courses.gd` (on `tests/course_tool_project.gd`, a base with a
+  small project under `user://`) with "Saving the courses", "Unsaved mark stays with its
   course" and "Closing with unsaved courses" (files in a fresh `user://` folder, removed after the test), and check the
   existing hole tests still pass. Verify with `tools/run_tests.sh course_tool_panel`
-- [ ] 4.2 Add the course edits as undo steps by identity (design.md table): rename (empty or blank names refused), move
-  hole, move course, remove hole (not the last), add draft; each marks its course or the list. Tests in the panel suite:
+- [x] 4.2 Add the course edits as undo steps by identity (design.md table): rename (empty or blank names refused), move
+  hole, move course, remove hole (not the last), add draft; each marks its course or the list. Tests in the same suite:
   "Moving a hole", "Moving a course", "Ends of the order", "Renaming a course", "Removing a hole", "Last hole of a
   course", "Adding a draft", "Undoing and redoing course edits", and "Course edits in the same history" (a paint stroke
   then a hole move undo in reverse order). Verify with `tools/run_tests.sh course_tool`
-- [ ] 4.3 Add creating a hole and creating a course (design.md: every new file written with its path and
-  `FLAG_CHANGE_PATH`, write order, `files_written` signal, a failed write rolled back, shown and reported; file work
+- [x] 4.3 Add creating a hole and creating a course (design.md: every new file written with its path, which
+  its resource then takes, write order, `files_changed` signal, a failed write rolled back, shown and reported; file work
   through the replaceable `write_file`, `remove_file` and `report_failure`). Tests: "New hole on a course" (read the
   files back with `ResourceLoader.CACHE_MODE_IGNORE`), "New hole is shown with its problems", "Course with unsaved
   edits", "Undo after creating a hole", "New course", "Empty name", "Course list with unsaved edits", "Undo after
@@ -48,7 +49,7 @@
 
 ## 5. The course column
 
-- [ ] 5.1 Add `addons/course_tool/course_tree.gd` (design.md: tree, name field, buttons, `*` marks, popup of drafts, "No
+- [x] 5.1 Add `addons/course_tool/course_tree.gd` (design.md: tree, name field, buttons, `*` marks, popup of drafts, "No
   course list at ..." message, rebuilt on `changed` of the list, its courses and their holes) and add it as the panel's
   first child, wired to the panel's edits. Add `tests/test_course_tool_tree.gd`: "Courses in playing order", "Choosing a
   hole", "Hole selected in the editor" (setting the panel's hole marks it; a draft marks none), "Courses changed
@@ -59,7 +60,7 @@
 ## 6. Plugin wiring
 
 - [ ] 6.1 In `plugin.gd`: load the course list on the first `_make_visible(true)` when the file exists (nothing in
-  `_enter_tree`); on a hole chosen in the tree call `EditorInterface.edit_resource()`; on `files_written` call
+  `_enter_tree`); on a hole chosen in the tree call `EditorInterface.edit_resource()`; on `files_changed` call
   `EditorInterface.get_resource_filesystem().update_file()` for each path. Verify with `tools/run_tests.sh` (the import
   loads the plugin without errors) and the manual check in 8.2
 
