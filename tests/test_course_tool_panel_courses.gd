@@ -263,6 +263,22 @@ func test_file_that_cannot_be_restored_names_its_copy() -> void:
 	assert_eq(_contents().size(), before.size(), "no copy left")
 
 
+func test_clean_hole_that_cannot_be_restored_becomes_unsaved() -> void:
+	var panel := _project_panel()
+	var hole := panel.course_list.courses[0].holes[0]
+	panel.hole = hole
+	var before := _contents()
+	_fail_write(panel, 1)
+	panel.rename_file = func(_from: String, _to: String) -> Error: return ERR_FILE_NO_PERMISSION
+	assert_false(panel.is_unsaved(hole), "no edits")
+	panel.save_button.pressed.emit()
+	assert_true(panel.is_unsaved(hole), "its file is damaged, so it has to be saved again")
+	assert_true(panel.view.unsaved, "shown")
+	assert_true(panel.unsaved_status().contains(hole.resource_path), "closing asks")
+	assert_eq(panel.save_all(), PackedStringArray(), "saving works again")
+	assert_eq(_contents(), before, "file repaired, with no copy left")
+
+
 func test_copies_from_before_are_neither_used_nor_replaced() -> void:
 	# Left by an earlier session, or because it could not be removed after a save.
 	var panel := _project_panel()

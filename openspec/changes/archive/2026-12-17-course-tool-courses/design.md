@@ -98,8 +98,8 @@ file fails too, that is logged and shown with the path, for the developer to del
 A failed write can leave part of a file, so writing over an existing file (here and when saving) first copies it to
 `<file>.bak` and renames that back on failure; on success the copy is removed. If the copy cannot be made, the file is
 not written at all. If it cannot be put back, the message names the copy, and the panel remembers it: the next save
-uses that copy instead of making one of the file, which may be damaged. A course or list left so by a failed creation
-is marked unsaved, so saving repairs it and closing asks. Other copies found there are never used or
+uses that copy instead of making one of the file, which may be damaged. What it belongs to
+is marked unsaved, even without edits, so saving repairs the file and closing asks. Other copies found there are never used or
 replaced; a new one gets a free name (`.bak2`, ...), as an old one may be out of date or the only good version. Writing to a temporary file and renaming it
 over the old one was rejected: the editor would give the temporary path a UID of its own and write that into the file.
 

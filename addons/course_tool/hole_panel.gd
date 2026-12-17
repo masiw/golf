@@ -376,6 +376,8 @@ func _replace_file(resource: Resource) -> PackedStringArray:
 			_kept_backups.erase(path)
 		else:
 			_kept_backups[path] = backup
+			# Also when it had no edits: saving has to write the damaged file again, and closing has to ask.
+			_unsaved[resource] = true
 			failures.append("Could not restore %s, its last version is in %s: %s" % [path, backup, error_string(restore_error)])
 	return failures
 
@@ -525,8 +527,6 @@ func _create(new_files: Dictionary[Resource, String], parent: Resource, property
 	if created:
 		_unsaved.erase(parent)
 	else:
-		if _kept_backups.has(parent.resource_path):
-			_unsaved[parent] = true  # its file may be damaged: saving writes it again, and closing asks
 		for path in tried:
 			# The write that failed may have left part of its file.
 			if FileAccess.file_exists(path):
