@@ -503,7 +503,7 @@ func create_course(course_name: String) -> bool:
 
 ## Writes new resources to their files, in order, then adds the last one to the end of `parent`'s array
 ## `property` and writes `parent`. A failed write is rolled back: the new files are removed, and `parent` keeps
-## the file, the array and the unsaved mark it had.
+## the file, the array and the unsaved mark it had. If its file cannot be put back, it counts as unsaved.
 func _create(new_files: Dictionary[Resource, String], parent: Resource, property: StringName) -> bool:
 	var before: Array = parent.get(property)
 	var failures := PackedStringArray()
@@ -525,6 +525,8 @@ func _create(new_files: Dictionary[Resource, String], parent: Resource, property
 	if created:
 		_unsaved.erase(parent)
 	else:
+		if _kept_backups.has(parent.resource_path):
+			_unsaved[parent] = true  # its file may be damaged: saving writes it again, and closing asks
 		for path in tried:
 			# The write that failed may have left part of its file.
 			if FileAccess.file_exists(path):

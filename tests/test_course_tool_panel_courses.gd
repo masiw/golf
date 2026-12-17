@@ -388,6 +388,20 @@ func test_creating_a_hole_fails_and_its_file_stays() -> void:
 	assert_eq(panel.course_tree.message.text, "\n".join(reports), "both shown")
 
 
+func test_creating_a_hole_fails_and_the_course_cannot_be_restored() -> void:
+	var panel := _project_panel()
+	var first := panel.course_list.courses[0]
+	var before := _contents()
+	_fail_write(panel, 2)
+	panel.rename_file = func(_from: String, _to: String) -> Error: return ERR_FILE_NO_PERMISSION
+	assert_false(panel.create_hole(first))
+	assert_true(panel.is_unsaved(first), "its file is damaged, so it has to be saved again")
+	assert_true(panel.unsaved_status().contains(first.resource_path), "closing asks")
+	assert_eq(panel.save_all(), PackedStringArray(), "saving works again")
+	assert_eq(_hole_names(_read(first.resource_path) as CourseData), ["A", "B", "C"] as Array[String], "file repaired")
+	assert_eq(_contents().size(), before.size(), "no copy left")
+
+
 # Creating a course.
 
 func test_new_course() -> void:
