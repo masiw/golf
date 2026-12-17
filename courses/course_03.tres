@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CourseData" format=3 uid="uid://4dsgmoken2fc"]
+
+[ext_resource type="Script" uid="uid://bnhe53yqymvto" path="res://scripts/hole_data.gd" id="1_7qfy7"]
+[ext_resource type="Resource" uid="uid://cd8llfo35witd" path="res://holes/hole_19.tres" id="2_gkp3b"]
+[ext_resource type="Script" uid="uid://bp47iqqv165ms" path="res://scripts/course_data.gd" id="3_patai"]
+
+[resource]
+script = ExtResource("3_patai")
+course_name = "Course 3"
+holes = Array[ExtResource("1_7qfy7")]([ExtResource("2_gkp3b")])

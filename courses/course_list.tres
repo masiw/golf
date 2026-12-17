@@ -2,9 +2,10 @@
 
 [ext_resource type="Script" uid="uid://whqugen2romf" path="res://scripts/course_list.gd" id="1_list"]
 [ext_resource type="Script" uid="uid://bp47iqqv165ms" path="res://scripts/course_data.gd" id="2_course"]
+[ext_resource type="Resource" uid="uid://4dsgmoken2fc" path="res://courses/course_03.tres" id="4_ijs1n"]
 [ext_resource type="Resource" uid="uid://crcemi68hggnt" path="res://courses/course_01.tres" id="c01"]
 [ext_resource type="Resource" uid="uid://b8aglwrbuxrg4" path="res://courses/course_02.tres" id="c02"]
 
 [resource]
 script = ExtResource("1_list")
-courses = Array[ExtResource("2_course")]([ExtResource("c01"), ExtResource("c02")])
+courses = Array[ExtResource("2_course")]([ExtResource("c01"), ExtResource("c02"), ExtResource("4_ijs1n")])

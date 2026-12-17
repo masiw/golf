@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="HoleData" format=3 uid="uid://cd8llfo35witd"]
+
+[ext_resource type="Script" uid="uid://bnhe53yqymvto" path="res://scripts/hole_data.gd" id="1_bmsjb"]
+
+[resource]
+script = ExtResource("1_bmsjb")
+hole_name = "The curve"
+par = 4
+rows = PackedStringArray("TTCCRTTTDT", "TCGGCRDDTT", "CGGGGCDTTT", "CGHGCRDDTT", "RCGCRRBDDT", "TRCRRBBRTT", "WWTDDDRRRR", "WWWWTDRFRR", "WWWWWWRFFR", "WDTWWRRFFR", "WTDWWRFFFR", "WWWWTRFFFR", "WWWDDRRFFR", "WWTDDRRFFD", "TTTDDRFFFT", "TDDDRFFFRT", "DRRDDRRRTT", "RERDDDDTTT")
