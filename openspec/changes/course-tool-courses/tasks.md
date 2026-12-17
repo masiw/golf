@@ -33,7 +33,8 @@
 - [ ] 4.2 Add the course edits as undo steps by identity (design.md table): rename (empty or blank names refused),
   move hole, move course, remove hole (not the last), add draft; each marks its course or the list. Tests in the
   panel suite: "Moving a hole", "Moving a course", "Ends of the order", "Renaming a course", "Removing a hole", "Last
-  hole of a course", "Adding a draft", "Undoing and redoing course edits". Verify with `tools/run_tests.sh course_tool`
+  hole of a course", "Adding a draft", "Undoing and redoing course edits", and "Course edits in the same history"
+  (a paint stroke then a hole move undo in reverse order). Verify with `tools/run_tests.sh course_tool`
 - [ ] 4.3 Add creating a hole and creating a course (design.md: write order, `FLAG_CHANGE_PATH`, `files_written`
   signal, failures shown and logged). Tests: "New hole on a course" (read the files back with
   `ResourceLoader.CACHE_MODE_IGNORE`), "New hole is shown with its problems", "Course with unsaved edits", "Undo after
@@ -46,8 +47,8 @@
   "No course list at ..." message, rebuilt on `changed` of the list, its courses and their holes) and add it as the
   panel's first child, wired to the panel's edits. Add `tests/test_course_tool_tree.gd`: "Courses in playing order",
   "Choosing a hole", "Hole selected in the editor" (setting the panel's hole marks it; a draft marks none), "Courses
-  changed elsewhere", "No course list" (no error logged), and that buttons are disabled where an edit cannot be made.
-  Commit its `.gd.uid`. Verify with `tools/run_tests.sh course_tool`
+  changed elsewhere", "No course list" (no file, and a file that is not a course list; no error logged), and that
+  buttons are disabled where an edit cannot be made. Commit its `.gd.uid`. Verify with `tools/run_tests.sh course_tool`
 
 ## 6. Plugin wiring
 

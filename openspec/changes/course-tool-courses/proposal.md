@@ -57,7 +57,8 @@ None.
 ### Modified Capabilities
 
 - `course-tool`: new requirements for the course list, creating holes and courses, editing courses and saving them.
-  Course edits are undo steps in the same history as hole edits; creating a hole or a course is not.
+  "Undoing and redoing edits" covers course edits too and leaves creating out; "Saving holes" is about edits of a
+  hole, as course edits have their own unsaved marks.
 - `hole-format`: a new requirement that every hole is on at most one course, once.
 
 ## Impact

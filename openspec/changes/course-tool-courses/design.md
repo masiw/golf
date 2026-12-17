@@ -94,9 +94,12 @@ sorting. The panel has `holes_dir`, `courses_dir` and `course_list_path`, defaul
 ### Loading the course list
 
 The panel gets `course_list: CourseList`. The plugin loads it on the first `_make_visible(true)`, when
-`ResourceLoader.exists(path)`, so headless runs never read it and a missing file logs nothing; without it the tree
-shows "No course list at <path>". Drafts are found when the Add draft menu opens: the `HoleData` files in `holes_dir`
-that no course in the list contains (`course_edit.gd`, given the list and the loaded holes).
+`ResourceLoader.exists(path)`, so headless runs never read it and a missing file logs nothing. A file that loads as
+something other than a `CourseList` is treated the same. In both cases the tree shows "No course list at <path>". A
+file that exists but cannot be parsed is not guarded: Godot's loader logs its own errors, which is right for a broken
+file the developer has to fix, and the spec promises no silence for it.
+
+Drafts are found when the Add draft menu opens: the `HoleData` files in `holes_dir` that no course in the list contains (`course_edit.gd`, given the list and the loaded holes).
 
 ### Following changes elsewhere
 
