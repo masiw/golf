@@ -157,7 +157,7 @@ Don't edit them by hand.
 | `courses/course_list.tres` | The courses in playing order; the game starts on the first |
 | `ui/theme.tres` | Global UI theme (set in project settings) |
 | `addons/course_tool/` | Course tool, an editor plugin that never ships: `plugin.cfg`, `plugin.gd` (the Course tab, wiring only, plus the editor's save and quit hooks; hands the editor's undo history to the panel, loads the course list when the tab first opens), `hole_panel.gd` (the tab: the list of courses, then palette, par, the hole checks (`HoleCheck.problems`) and Save left of the view, resize buttons around the grid; makes every edit of holes and courses as an undo step, creates holes and courses, tracks what is unsaved and saves it), `course_tree.gd` (the list of courses with its name field and buttons; only shows and asks, the panel edits), `course_edit.gd` (static rules for courses: new file names, the blank new hole, order, drafts), `hole_view.gd` (view of the selected hole, tiles drawn with `TileDrawing`; painting with the mouse, reporting each finished stroke), `hole_edit.gd` (static editing rules on rows: paint, stroke line, add and remove rows and columns) |
-| `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `course_tool_project.gd` (base for suites that edit courses: a small project under `user://`), `test_*.gd` suites (`test_export_presets.gd` checks that every export preset leaves out the course tool) |
+| `tests/` | `run_tests.gd` (runner), `gd_test.gd` (assertion base), `course_tool_project.gd` (base for suites that edit courses: a small project under `user://`), `test_*.gd` suites (`test_export_presets.gd` checks that every export preset leaves out the course tool and sets no version of its own) |
 | `tools/` | `run_tests.sh` (test runner), `issue_status.sh` (moves an issue on the project board) |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
 | `.github/workflows/tests.yml` | CI: installs Godot on Linux and runs `tools/run_tests.sh` on every push |
@@ -247,6 +247,19 @@ Agents make the moves in between with `tools/issue_status.sh <N> "<column>"`, wh
 
 `todo.md` is the compressed overview: one line per milestone, a few words, with its epic numbers.
 Tick a line (`- [x]`) when its milestone is done. Don't put brainstorming or a detailed breakdown in it.
+
+## Versions
+
+The version is `config/version` in `project.godot` and nowhere else: the game shows it at the bottom, and export
+presets leave their version name empty so Godot uses it (`tests/test_export_presets.gd` checks it).
+
+- `0.x.0` is a step worth giving to testers, usually a finished milestone; `0.x.1` fixes that build.
+  `1.0.0` is the first version the user calls ready for release; everything before it is a pre-release.
+- Only the user decides when there is a new version. A small PR changes the number (`build: release 0.2.0`).
+  After it is merged, and when the user asks, tag and release that merge commit:
+  `gh release create v0.2.0 --target <commit> --title "v0.2.0" --generate-notes --prerelease`.
+- Prototypes on throwaway branches get no version.
+- Android's `version/code` in `export_presets.cfg` is a separate whole number. It goes up with every upload to Google Play.
 
 ## Writing tests
 

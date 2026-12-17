@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-The game has no releases yet. Only the latest `main` branch is supported, and fixes land there.
+Versions before 1.0 are pre-releases for testing. Only the latest `main` branch is supported, and fixes land there.
 Once the game is released, this section will list the supported releases.
 
 ## Reporting a vulnerability

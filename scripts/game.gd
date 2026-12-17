@@ -46,6 +46,7 @@ var club_buttons: Array[Button] = []
 @onready var result_panel: Control = %ResultPanel
 @onready var result_label: Label = %ResultLabel
 @onready var play_again_button: Button = %PlayAgainButton
+@onready var version_label: Label = %VersionLabel
 
 
 func _ready() -> void:
@@ -53,6 +54,7 @@ func _ready() -> void:
 	swing_button.pressed.connect(_on_swing_pressed)
 	play_again_button.pressed.connect(_on_result_button_pressed)
 	get_viewport().size_changed.connect(_layout)
+	version_label.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 	_build_club_buttons()
 	_start_round(start_course - 1, start_hole)
 
