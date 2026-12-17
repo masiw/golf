@@ -16,7 +16,7 @@
 
 ## 3. Course rules
 
-- [ ] 3.1 Add `addons/course_tool/course_edit.gd` (static, preloaded, see design.md): `next_file(dir, prefix)`, moving
+- [x] 3.1 Add `addons/course_tool/course_edit.gd` (static, preloaded, see design.md): `next_file(dir, prefix)`, moving
   an item in an array up or down, removing and inserting by identity with the old index clamped, the new blank hole's
   rows (`NEW_HOLE_SIZE`, all `HoleEdit.FILL`), and the drafts of a list among given holes. Add
   `tests/test_course_tool_course_edit.gd`: next name with no files, with gaps and past 99; moves at both ends; insert
