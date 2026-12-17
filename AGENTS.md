@@ -250,7 +250,7 @@ Tick a line (`- [x]`) when its milestone is done. Don't put brainstorming or a d
 
 ## Versions
 
-The version is `config/version` in `project.godot` and nowhere else: the game shows it in a corner, and export
+The version is `config/version` in `project.godot` and nowhere else: the game shows it at the bottom, and export
 presets leave their version name empty so Godot uses it (`tests/test_export_presets.gd` checks it).
 
 - `0.x.0` is a step worth giving to testers, usually a finished milestone; `0.x.1` fixes that build.
