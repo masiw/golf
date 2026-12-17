@@ -161,6 +161,7 @@ Don't edit them by hand.
 | `tools/` | `run_tests.sh` (test runner), `issue_status.sh` (moves an issue on the project board) |
 | `openspec/` | `specs/` (current rules), `changes/` (planned changes; `archive/` for done ones), `config.yaml` |
 | `.github/workflows/tests.yml` | CI: installs Godot on Linux and runs `tools/run_tests.sh` on every push |
+| `.github/copilot-instructions.md` | What Copilot's pull request reviews read: the review rules it most needs, in step with "Code Review Rules" below |
 | `docs/vision.md` | Game brief: audience, 1.0 scope, what is left out, open questions |
 | `SECURITY.md` | How to report a vulnerability (privately, through GitHub), supported versions and scope |
 | `.claude/skills/`, `.agents/skills/` | OpenSpec skills for Claude Code and Codex (generated) |
@@ -253,7 +254,8 @@ For a shot through the scene, `_shoot()` in `tests/test_main_scene.gd` hits exac
 
 ## Code Review Rules
 
-Reviewers (Codex on pull requests, or any agent asked to review) apply these on top of general correctness.
+Reviewers (Copilot and Codex on pull requests, or any agent asked to review) apply these on top of general correctness.
+Copilot reads `.github/copilot-instructions.md`, which repeats the rules it most needs; keep the two in step.
 
 ### Gameplay correctness
 - Behaviour must match `openspec/specs/`. A PR that changes a rule needs an OpenSpec change with spec deltas;
@@ -263,8 +265,18 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 
 ### Data and tables
 - A new tile type or club must be added to every table keyed by it (`CHAR_TO_TYPE`, `COLORS`, `NAMES`, `LIE_DISTANCE`, `NAMES`/`RANGE` in `clubs.gd`).
-- Hole edits must follow `openspec/specs/hole-format/spec.md`. A new hole file must also be listed in a `courses/course_NN.tres`,
-  and a new course file in `courses/course_list.tres`.
+- Holes on a course must follow `openspec/specs/hole-format/spec.md` by the time the PR merges (the course tests check it).
+  A new hole file must also be listed in a `courses/course_NN.tres`, and a new course file in `courses/course_list.tres`.
+
+### Work in progress
+- Broken game data during design is part of the workflow, not a defect. The course tool may create and save holes and
+  courses that break the hole-format rules. A new hole starts blank on purpose (no tee, no cup, par 0), so the designer
+  starts from an empty grid and nothing suggests where things should go.
+- The guard is the course tests: CI blocks a merge to `main` while any hole on a course breaks a rule, so broken data
+  never ships. Don't flag plans or code that allow broken intermediate states, and don't suggest starter templates,
+  pre-filled content or blocked saves to avoid them.
+- Flag only what would let broken data reach `main` or a build: weakened course checks, data the tests don't cover, or
+  an export that bypasses them.
 
 ### Workflow
 - Flag commit messages or a PR title that don't follow Conventional Commits, or a type that doesn't match the change.
@@ -273,6 +285,9 @@ Reviewers (Codex on pull requests, or any agent asked to review) apply these on 
 
 ### Specs
 - Spec deltas must match what the code does. Flag scenarios that are vague, untestable or contradict another spec.
+- A PR may carry only an OpenSpec proposal and no code yet. Review it as a plan: flag contradictions between specs,
+  scenarios that cannot be tested, and gaps that would make the implementation wrong. Decisions the proposal states as
+  made by the maintainer are not defects; question them only when they break a spec or `docs/vision.md`.
 - Every added or modified scenario needs a test, unless it says it needs a manual check.
 - Specs state behaviour, not implementation: flag class or function names and exact balance values in specs.
 
