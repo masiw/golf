@@ -66,7 +66,8 @@ step.
 
 #### Scenario: Creating a hole fails
 - **WHEN** the new hole file or the course cannot be written
-- **THEN** the course tool shows the failure, the course has its holes as before, and no new hole file is left
+- **THEN** the course tool shows the failure, the course and its file have their holes as before, and no new hole
+  file is left
 
 #### Scenario: Undo after creating a hole
 - **GIVEN** a hole of a course was moved up, and then a hole was created on that course
@@ -95,8 +96,8 @@ file and the course list SHALL be written at once. Creating a course is not an u
 
 #### Scenario: Creating a course fails
 - **WHEN** the new hole file, the new course file or the course list cannot be written
-- **THEN** the course tool shows the failure, the course list has its courses as before, and neither a new course file
-  nor a new hole file is left
+- **THEN** the course tool shows the failure, the course list and its file have their courses as before, and neither a
+  new course file nor a new hole file is left
 
 #### Scenario: Undo after creating a course
 - **GIVEN** a hole was painted, and then a course was created
@@ -166,6 +167,12 @@ save them, and closing the editor with any of them unsaved SHALL ask first, as f
 - **GIVEN** a course with unsaved edits made in the course tool
 - **WHEN** the editor is about to close
 - **THEN** the course tool's message names that course's file
+
+#### Scenario: Saving fails
+- **GIVEN** a hole or a course with unsaved edits
+- **WHEN** saving it fails, even after part of its file was written
+- **THEN** the course tool shows the failure, the file is as it was before, and the hole or course is still shown as
+  unsaved
 
 #### Scenario: Saving courses with the editor
 - **GIVEN** courses and the course list with unsaved edits made in the course tool

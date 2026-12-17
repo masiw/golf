@@ -60,10 +60,14 @@ var holes_dir := "res://holes/"
 var courses_dir := "res://courses/"
 var course_list_path := "res://courses/course_list.tres"
 
-## How files are written and removed, and failures logged. Tests replace them to make a write fail without the
+## How files are written, copied, renamed and removed, and failures logged. Tests replace them to make a write fail without the
 ## engine logging an error.
 var write_file := func(resource: Resource, path: String) -> Error:
 	return ResourceSaver.save(resource, path)
+var copy_file := func(from: String, to: String) -> Error:
+	return DirAccess.copy_absolute(from, to)
+var rename_file := func(from: String, to: String) -> Error:
+	return DirAccess.rename_absolute(from, to)
 var remove_file := func(path: String) -> Error:
 	return DirAccess.remove_absolute(path)
 var report_failure := func(failure: String) -> void:
@@ -258,10 +262,10 @@ func can_save(resource: Resource) -> bool:
 func save(a_hole: HoleData) -> Error:
 	if not can_save(a_hole):
 		return ERR_FILE_BAD_PATH
-	var error := _write(a_hole)
-	save_message.text = "" if error == OK else save_failure(a_hole.resource_path, error)
+	var failures := _write(a_hole)
+	save_message.text = "\n".join(failures)
 	_refresh()
-	return error
+	return OK if failures.is_empty() else ERR_FILE_CANT_WRITE
 
 
 ## Saves every course with unsaved edits, and the course list when its order was edited. Returns a failure
@@ -324,20 +328,46 @@ func _write_unsaved(holes: bool) -> PackedStringArray:
 	var failures := PackedStringArray()
 	for resource: Resource in _unsaved.keys():
 		if resource is HoleData == holes and can_save(resource):
-			var error := _write(resource)
-			if error != OK:
-				failures.append(save_failure(resource.resource_path, error))
+			failures.append_array(_write(resource))
 	return failures
 
 
-## Writes `resource` to its file: clears its unsaved mark, or logs the failure. The callers show the message.
-func _write(resource: Resource) -> Error:
-	var error: Error = write_file.call(resource, resource.resource_path)
-	if error == OK:
+## Writes `resource` to its file: clears its unsaved mark, or logs the failures. The callers show the messages
+## it returns, none when it was written.
+func _write(resource: Resource) -> PackedStringArray:
+	var failures := _replace_file(resource)
+	if failures.is_empty():
 		_unsaved.erase(resource)
-	else:
-		report_failure.call(save_failure(resource.resource_path, error))
-	return error
+	for failure in failures:
+		report_failure.call(failure)
+	return failures
+
+
+## Writes `resource` over its file. A write that fails can leave part of a file (e.g. on a full disk), so the old
+## file is copied aside first and put back then. Returns what failed, nothing when it was written.
+func _replace_file(resource: Resource) -> PackedStringArray:
+	var path := resource.resource_path
+	var backup := path + ".bak"
+	var has_backup := FileAccess.file_exists(path)
+	if has_backup:
+		var copy_error: Error = copy_file.call(path, backup)
+		if copy_error != OK:
+			# The file itself is untouched. Only part of a copy may be left.
+			if FileAccess.file_exists(backup):
+				remove_file.call(backup)
+			return PackedStringArray([save_failure(path, copy_error)])
+	var failures := PackedStringArray()
+	var error: Error = write_file.call(resource, path)
+	if error != OK:
+		failures.append(save_failure(path, error))
+	if has_backup and error == OK:
+		# Harmless if it fails: the file is written, and the next save replaces the copy.
+		remove_file.call(backup)
+	elif has_backup:
+		var restore_error: Error = rename_file.call(backup, path)
+		if restore_error != OK:
+			failures.append("Could not restore %s, its last version is in %s: %s" % [path, backup, error_string(restore_error)])
+	return failures
 
 
 # Course edits. Each is one undo step that finds its hole or course by identity, not by a stored array: creating
@@ -453,31 +483,28 @@ func create_course(course_name: String) -> bool:
 
 ## Writes new resources to their files, in order, then adds the last one to the end of `parent`'s array
 ## `property` and writes `parent`. A failed write is rolled back: the new files are removed, and `parent` keeps
-## the array and the unsaved mark it had.
+## the file, the array and the unsaved mark it had.
 func _create(new_files: Dictionary[Resource, String], parent: Resource, property: StringName) -> bool:
 	var before: Array = parent.get(property)
-	var failed_path := ""
-	var error := OK
+	var failures := PackedStringArray()
 	var tried := PackedStringArray()
 	for resource: Resource in new_files:
 		tried.append(new_files[resource])
-		error = write_file.call(resource, new_files[resource])
+		var error: Error = write_file.call(resource, new_files[resource])
 		if error != OK:
-			failed_path = new_files[resource]
+			failures.append(save_failure(new_files[resource], error))
 			break
 		# Saving does not give it its path. Without one, the next file would contain it instead of refer to it.
 		resource.take_over_path(new_files[resource])
-	if error == OK:
+	if failures.is_empty():
 		parent.set(property, CourseEdit.inserted(before, new_files.keys().back(), before.size()))
-		error = write_file.call(parent, parent.resource_path)
-		if error != OK:
-			failed_path = parent.resource_path
+		failures.append_array(_replace_file(parent))
+		if not failures.is_empty():
 			parent.set(property, before)
-	var failures := PackedStringArray()
-	if error == OK:
+	var created := failures.is_empty()
+	if created:
 		_unsaved.erase(parent)
 	else:
-		failures.append(save_failure(failed_path, error))
 		for path in tried:
 			# The write that failed may have left part of its file.
 			if FileAccess.file_exists(path):
@@ -489,7 +516,7 @@ func _create(new_files: Dictionary[Resource, String], parent: Resource, property
 	course_tree.show_message("\n".join(failures))
 	_refresh()
 	files_changed.emit(tried)
-	return error == OK
+	return created
 
 
 ## Ends a stroke still held and takes a course name still being typed, so they come before what follows.

@@ -95,13 +95,18 @@ again, and the course or list keeps the unsaved mark and edits it had. The failu
 Without the rollback, a course file left out of a list that failed to save would fail the course tests. If removing a
 file fails too, that is logged and shown with the path, for the developer to delete by hand.
 
+A failed write can leave part of a file, so writing over an existing file (here and when saving) first copies it to
+`<file>.bak` and renames that back on failure; on success the copy is removed. If the copy cannot be made, the file is
+not written at all. If it cannot be put back, the message names the copy. Writing to a temporary file and renaming it
+over the old one was rejected: the editor would give the temporary path a UID of its own and write that into the file.
+
 ### Testing failed writes without logged errors
 
 A real failed save logs an engine error, and the panel logs the failure too; the test runner fails any test that logs
-an error, and that rule stays. So the panel does its file work through three replaceable callables: `write_file`
-(`ResourceSaver.save` with a path), `remove_file` (`DirAccess.remove_absolute`) and `report_failure`
+an error, and that rule stays. So the panel does its file work through replaceable callables: `write_file`
+(`ResourceSaver.save` with a path), `copy_file`, `rename_file` and `remove_file` (`DirAccess`), and `report_failure`
 (`push_error` with the course tool prefix). Tests of the failure paths give the panel a `write_file` that returns an
-error at a chosen step without writing, and a `report_failure` that records its messages, then assert the rollback, the
+error at a chosen step after writing part of the file, and a `report_failure` that records its messages, then assert the rollback, the
 message shown under the buttons and the recorded report. Nothing is logged because nothing fails in the engine; the
 runner still fails these tests on any other error. The default callables are what the editor uses, and every other
 test runs with them, writing real files under `user://`.

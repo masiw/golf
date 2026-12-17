@@ -195,15 +195,61 @@ func test_course_that_cannot_be_written() -> void:
 	var panel := _project_panel()
 	var first := panel.course_list.courses[0]
 	var reports := _fail_write(panel, 1)
+	var before := _contents()
 	panel.rename_course(first, "Hills")
 	var failure := HolePanel.save_failure(first.resource_path, ERR_FILE_CANT_WRITE)
 	assert_eq(panel.save_courses(), PackedStringArray([failure]))
+	assert_eq(_contents(), before, "the file is as before, with no copy left")
 	assert_true(panel.is_unsaved(first), "still unsaved")
 	assert_eq(panel.course_tree.message.text, failure, "shown")
 	assert_eq(reports, [failure] as Array[String], "reported")
 	assert_eq(panel.save_courses(), PackedStringArray(), "the next save works")
 	assert_false(panel.is_unsaved(first), "saved")
 	assert_eq(panel.course_tree.message.text, "", "failure gone")
+	assert_eq(_contents().size(), before.size(), "no copy left")
+
+
+func test_hole_that_cannot_be_written() -> void:
+	var panel := _project_panel()
+	panel.hole = panel.course_list.courses[0].holes[0]
+	_paint_corner(panel, TileKind.Type.WATER)
+	var before := _contents()
+	var reports := _fail_write(panel, 1)
+	assert_ne(panel.save(panel.hole), OK)
+	assert_eq(_contents(), before, "the file is as before")
+	assert_true(panel.is_unsaved(panel.hole), "still unsaved")
+	assert_eq(reports.size(), 1, "reported")
+	assert_eq(panel.save_message.text, "\n".join(reports), "shown")
+
+
+func test_file_that_cannot_be_copied_aside_is_not_written() -> void:
+	var panel := _project_panel()
+	var first := panel.course_list.courses[0]
+	panel.rename_course(first, "Hills")
+	var before := _contents()
+	var reports := _fail_write(panel, 1)
+	panel.copy_file = func(_from: String, to: String) -> Error:
+		FileAccess.open(to, FileAccess.WRITE).store_string("[gd")
+		return ERR_FILE_CANT_WRITE
+	panel.save_courses()
+	assert_eq(_contents(), before, "untouched, with no part of a copy left")
+	assert_true(panel.is_unsaved(first), "still unsaved")
+	assert_eq(reports.size(), 1, "reported")
+
+
+func test_file_that_cannot_be_restored_names_its_copy() -> void:
+	var panel := _project_panel()
+	var first := panel.course_list.courses[0]
+	var file := first.resource_path.get_file()
+	var before := _contents()
+	var reports := _fail_write(panel, 1)
+	panel.rename_file = func(_from: String, _to: String) -> Error: return ERR_FILE_NO_PERMISSION
+	panel.rename_course(first, "Hills")
+	panel.save_courses()
+	assert_eq(reports.size(), 2, "the failed write and the failed restore")
+	assert_true(reports[-1].contains(first.resource_path + ".bak"), reports[-1])
+	assert_eq(_contents()[file + ".bak"], before[file], "the copy has the last version")
+	assert_eq(panel.course_tree.message.text, "\n".join(reports), "both shown")
 
 
 # Creating a hole.
@@ -387,14 +433,17 @@ func _state(list: CourseList) -> String:
 	return " | ".join(courses)
 
 
-## Makes the panel's write number `failing` (from 1) fail without writing, and returns the list its failure
-## reports are added to instead of being logged.
+## Makes the panel's write number `failing` (from 1) fail after writing part of the file, as on a full disk, and
+## returns the list its failure reports are added to instead of being logged.
 func _fail_write(panel: HolePanel, failing: int) -> Array[String]:
 	var reports: Array[String] = []
 	var writes := [0]
 	panel.write_file = func(resource: Resource, path: String) -> Error:
 		writes[0] += 1
-		return ERR_FILE_CANT_WRITE if writes[0] == failing else ResourceSaver.save(resource, path)
+		if writes[0] != failing:
+			return ResourceSaver.save(resource, path)
+		FileAccess.open(path, FileAccess.WRITE).store_string("[gd_resource")
+		return ERR_FILE_CANT_WRITE
 	panel.report_failure = func(failure: String) -> void: reports.append(failure)
 	return reports
 
