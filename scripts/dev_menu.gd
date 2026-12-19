@@ -117,6 +117,9 @@ func _refresh() -> void:
 func _button(text: String, font_size: int, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
+	# Long texts, such as a course's name, end in "…" instead of widening the menu past the screen.
+	button.clip_text = true
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size.y = 110
 	button.add_theme_font_size_override("font_size", font_size)

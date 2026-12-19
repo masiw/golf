@@ -176,6 +176,41 @@ func test_stretched_holes_are_a_third_longer_and_valid() -> void:
 			assert_eq(long.find_tile(TileKind.Type.HOLE).x, hole.find_tile(TileKind.Type.HOLE).x, long.hole_name)
 
 
+func test_a_hole_with_no_plain_rows_still_gets_longer() -> void:
+	var hole := HoleData.new()
+	hole.hole_name = "Tiny"
+	hole.par = 3
+	hole.rows = PackedStringArray(["EF", "GH"])
+	var long := Variants.stretch(hole)
+	assert_eq(long.rows, PackedStringArray(["EF", "EF", "GH"]))
+	assert_eq(HoleCheck.problems(long), [] as Array[String])
+	assert_eq(long.hole_name, "Tiny (long)")
+
+
+func test_a_hole_with_the_cup_on_every_row_says_it_was_not_stretched() -> void:
+	var hole := HoleData.new()
+	hole.hole_name = "One row"
+	hole.par = 3
+	hole.rows = PackedStringArray(["EGH"])
+	var same := Variants.stretch(hole)
+	assert_eq(same.rows, hole.rows)
+	assert_eq(same.hole_name, "One row (too short to stretch)")
+
+
+func test_a_long_course_name_does_not_widen_the_menu() -> void:
+	var main := _main()
+	var list := CourseList.new()
+	var course := CourseData.new()
+	course.course_name = "A very long course name ".repeat(20)
+	list.courses.append(course)
+	main.dev_menu.set_courses(list)
+	main.dev_menu.toggle()
+	await wait_until(func() -> bool: return false, 0.1)
+	var view := main.get_viewport().get_visible_rect()
+	for button: Button in _buttons(main):
+		assert_true(view.encloses(button.get_global_rect()), button.text.left(30))
+
+
 func test_tap_in_after_missing_the_small_cup() -> void:
 	var main := _main()
 	main.variants.cup = 2
