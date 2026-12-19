@@ -99,6 +99,22 @@ func test_back_to_the_whole_tile_cup_moves_the_ball_to_its_tiles_centre() -> voi
 	assert_eq(main.target_cell, Vector2i(-1, -1), "aiming starts again")
 
 
+func test_changing_a_variant_during_the_swing_starts_aiming_again() -> void:
+	var main := _main()
+	main.variants.cup = 2
+	var cell: Vector2i = main.ball_cell + Vector2i(0, -2)
+	main._place_ball(cell, ShotRules.cell_center(cell) + Vector2(0.3, 0.2))
+	main._enter_aim("")
+	main._on_tile_tapped(cell + Vector2i(0, -1))
+	main._on_swing_pressed()
+	main._on_swing_pressed()
+	assert_eq(main.state, main.State.SWING_POWER)
+	_button(main, "Cup:").pressed.emit()
+	assert_eq(main.state, main.State.AIM)
+	assert_eq(main.ball_at, ShotRules.cell_center(cell))
+	assert_false(main.course.beam_visible)
+
+
 func test_back_to_the_whole_tile_cup_next_to_the_cup_finishes_the_hole() -> void:
 	var main := _main()
 	main.variants.cup = 2

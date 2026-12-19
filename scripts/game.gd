@@ -353,8 +353,9 @@ func _add_dev_menu() -> void:
 
 func _on_variants_changed() -> void:
 	course.cup_radius = variants.cup_radius()
-	if state == State.AIM:
-		# Back to the whole-tile cup, a ball off its tile's centre moves to it, and aiming starts again from there.
+	if state in [State.AIM, State.SWING_DIRECTION, State.SWING_POWER]:
+		# Before the shot is hit, the ball is placed again (back on its tile's centre with the whole-tile cup)
+		# and aiming starts again, so what is shown matches the shot.
 		_place_ball(ball_cell, ball_at)
 		_enter_aim(AIM_HINT)
 
