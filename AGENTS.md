@@ -148,6 +148,7 @@ Don't edit them by hand.
 | `scripts/tile_drawing.gd` | Static tile drawing (fill, decorations, grid lines) shared by the course view and the course tool |
 | `scripts/clubs.gd` | Static club tables: range, per-lie distance multipliers, swing speed, club suggestion |
 | `scripts/shot_rules.gd` | Static shot rules: valid targets, tiles crossed, trees, cup, water drop, out of bounds (`ShotRules.resolve` → `Result`) |
+| `scripts/variants.gd` | Swing variants for the developer to try out (#106): cup size, club speed, roll, scatter. At the defaults it plays exactly as `ShotRules` and `Clubs`. Not a rule of the game: the specs don't describe it |
 | `scripts/swing.gd` | Static swing motion: beam sweep and power bar |
 | `scripts/scoring.gd` | Static scoring: score names, round score against par, Out/In totals |
 | `scripts/hole_check.gd` | Static hole checks: everything that breaks the hole format (`HoleCheck.problems`), shared by the course tests and the course tool |
