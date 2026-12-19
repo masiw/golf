@@ -74,29 +74,43 @@ static func with_stretched_course(list: CourseList) -> CourseList:
 
 
 ## A copy of `hole` about a third longer: rows spread evenly over the hole appear twice, so hazards grow with it.
-## Rows with the tee, fringe, green or cup keep their shape. Par stays the same.
+## Rows with the tee, fringe, green or cup keep their shape; when every row has one of them, any row without the cup
+## repeats instead (a second tee is allowed, a second cup is not). A hole with the cup on every row can't be stretched:
+## it stays as it is and its name says so. Par stays the same.
 static func stretch(hole: HoleData) -> HoleData:
-	var plain: Array[int] = []
-	for y in hole.height():
-		var keep := false
-		for c in hole.rows[y]:
-			keep = keep or c in KEEP_ROW
-		if not keep:
-			plain.append(y)
+	var plain := _rows_without(hole, KEEP_ROW)
+	if plain.is_empty():
+		plain = _rows_without(hole, "H")
+	var out := HoleData.new()
+	out.par = hole.par
+	if plain.is_empty():
+		out.hole_name = hole.hole_name + " (too short to stretch)"
+		out.rows = hole.rows.duplicate()
+		return out
 	var extra := {}
 	var wanted := ceili(hole.height() / 3.0)
-	for i in wanted if not plain.is_empty() else 0:
+	for i in wanted:
 		var y: int = plain[int((i + 0.5) * plain.size() / wanted) % plain.size()]
 		extra[y] = extra.get(y, 0) + 1
 	var rows := PackedStringArray()
 	for y in hole.height():
 		for i in 1 + extra.get(y, 0):
 			rows.append(hole.rows[y])
-	var out := HoleData.new()
 	out.hole_name = hole.hole_name + " (long)"
-	out.par = hole.par
 	out.rows = rows
 	return out
+
+
+## The rows of `hole` that have none of the characters in `chars`.
+static func _rows_without(hole: HoleData, chars: String) -> Array[int]:
+	var found: Array[int] = []
+	for y in hole.height():
+		var clear := true
+		for c in hole.rows[y]:
+			clear = clear and not c in chars
+		if clear:
+			found.append(y)
+	return found
 
 
 func is_default() -> bool:
