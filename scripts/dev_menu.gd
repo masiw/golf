@@ -46,10 +46,16 @@ func _ready() -> void:
 	for side: String in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 60 if side in ["left", "right"] else 120)
 	panel.add_child(margin)
+	# Scrolls when the courses don't fit; dragging on the buttons scrolls too, on touch.
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	margin.add_child(scroll)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 20)
+	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	margin.add_child(_box)
+	scroll.add_child(_box)
 
 	var title := Label.new()
 	title.text = "Dev menu (debug builds only). Tap a variant to change it; it applies from the next shot."
