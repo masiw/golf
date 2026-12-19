@@ -1,6 +1,7 @@
 extends Node
 ## Runs the round: the state machine, input, ball flight animation and the HUD.
-## The rules themselves live in Clubs, ShotRules, Swing and Scoring.
+## The rules themselves live in Clubs, ShotRules, Swing and Scoring, reached through Variants,
+## which plays them exactly unless the developer switches a variant on in the dev menu (debug builds only).
 
 enum State { AIM, SWING_DIRECTION, SWING_POWER, FLIGHT, DONE }
 
@@ -27,6 +28,12 @@ var scores: Array[int] = []
 var round_over := false
 var state := State.AIM
 var ball_cell := Vector2i.ZERO
+## Where the ball sits: the centre of its tile, unless a variant keeps its exact position.
+var ball_at := Vector2.ZERO
+var variants := Variants.new()
+var dev_menu: DevMenu
+## Offers the dev menu. Only debug builds (the editor and debug exports) have it, never release builds.
+var dev_tools := OS.is_debug_build()
 var strokes := 0
 var club := Clubs.Id.DRIVER
 var target_cell := Vector2i(-1, -1)
@@ -56,6 +63,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout)
 	version_label.text = "v%s" % ProjectSettings.get_setting("application/config/version")
 	_build_club_buttons()
+	if dev_tools:
+		_add_dev_menu()
 	_start_round(start_course - 1, start_hole)
 
 
@@ -122,7 +131,7 @@ func _enter_aim(message: String) -> void:
 	target_cell = Vector2i(-1, -1)
 	course.ball_height = 0.0
 	var hole_cell := hole.find_tile(TileKind.Type.HOLE)
-	club = Clubs.suggest(_lie(), ShotRules.distance(ball_cell, hole_cell))
+	club = Clubs.suggest(_lie(), _distance_to(hole_cell))
 	_set_message(message)
 	_update_ui()
 
@@ -131,7 +140,7 @@ func _on_club_pressed(id: Clubs.Id) -> void:
 	if state != State.AIM:
 		return
 	club = id
-	if target_cell.x >= 0 and ShotRules.distance(ball_cell, target_cell) > _max_range():
+	if target_cell.x >= 0 and _distance_to(target_cell) > _max_range():
 		target_cell = Vector2i(-1, -1)
 		_set_message(AIM_HINT)
 	_update_ui()
@@ -140,7 +149,7 @@ func _on_club_pressed(id: Clubs.Id) -> void:
 func _on_tile_tapped(cell: Vector2i) -> void:
 	if state != State.AIM:
 		return
-	match ShotRules.check_target(hole, ball_cell, cell, _max_range()):
+	match variants.check_target(hole, ball_cell, ball_at, cell, _max_range()):
 		ShotRules.Target.BALL_TILE:
 			return
 		ShotRules.Target.TREES:
@@ -162,10 +171,10 @@ func _on_swing_pressed() -> void:
 				return
 			state = State.SWING_DIRECTION
 			swing_time = 0.0
-			swing_speed = Clubs.swing_speed(_lie())
-			aim_angle = (Vector2(target_cell) - Vector2(ball_cell)).angle()
+			swing_speed = Clubs.swing_speed(_lie()) * variants.swing_speed(club)
+			aim_angle = (ShotRules.cell_center(target_cell) - ball_at).angle()
 			course.beam_angle = aim_angle
-			course.target_distance = ShotRules.distance(ball_cell, target_cell)
+			course.target_distance = _distance_to(target_cell)
 			course.beam_length = course.target_distance
 			_set_message("Press to lock the direction.")
 		State.SWING_DIRECTION:
@@ -183,16 +192,20 @@ func _on_swing_pressed() -> void:
 
 func _take_shot() -> void:
 	strokes += 1
-	var shot := ShotRules.resolve(hole, ball_cell, shot_angle, shot_power)
+	var shot := variants.resolve(hole, ball_at, shot_angle, shot_power, club)
 	_set_message("Blocked by the trees!" if shot.hit_trees else "")
-	var start := ShotRules.cell_center(ball_cell)
-	var fly_to := ShotRules.cell_center(shot.landing) if hole.is_inside(shot.landing) else shot.end
+	var start := ball_at
+	var rolls := shot.carry_end.distance_to(shot.rest) > 0.01
+	var fly_to := shot.carry_end if rolls else shot.rest
 	var dist := start.distance_to(fly_to)
 	var peak := 0.0 if club == Clubs.Id.PUTTER else clampf(dist / 6.0, 0.3, 1.0)
 
 	state = State.FLIGHT
 	var tween := create_tween()
 	tween.tween_method(_set_flight.bind(start, fly_to, peak), 0.0, 1.0, 0.3 + dist * 0.08)
+	if rolls:
+		tween.tween_method(_set_flight.bind(fly_to, shot.rest, 0.0), 0.0, 1.0,
+				0.3 + fly_to.distance_to(shot.rest) * 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.tween_callback(_on_ball_landed.bind(shot))
 
 
@@ -201,7 +214,7 @@ func _set_flight(t: float, from: Vector2, to: Vector2, peak: float) -> void:
 	course.ball_height = sin(t * PI) * peak
 
 
-func _on_ball_landed(shot: ShotRules.Result) -> void:
+func _on_ball_landed(shot: Variants.Shot) -> void:
 	strokes += shot.penalty
 	match shot.outcome:
 		ShotRules.Outcome.HOLED:
@@ -213,7 +226,9 @@ func _on_ball_landed(shot: ShotRules.Result) -> void:
 		ShotRules.Outcome.OUT_OF_BOUNDS:
 			_penalty_drop(shot.next_cell, "Out of bounds! +1 penalty stroke. Replay from the previous spot.")
 		_:
-			_place_ball(shot.landing)
+			_place_ball(shot.landing, shot.rest)
+			if variants.exact() and _lie() == TileKind.Type.GREEN and message_label.text == "":
+				_set_message("%.1f tiles from the cup." % _distance_to(hole.find_tile(TileKind.Type.HOLE)))
 			_enter_aim(message_label.text if message_label.text != "" else AIM_HINT)
 
 
@@ -223,7 +238,8 @@ func _penalty_drop(cell: Vector2i, message: String) -> void:
 	var tween := create_tween()
 	tween.tween_interval(0.8)
 	tween.tween_callback(func() -> void:
-		_place_ball(cell)
+		# Replayed from the same spot, or dropped on a tile's centre.
+		_place_ball(cell, ball_at if cell == ball_cell else Vector2.INF)
 		_enter_aim(message))
 
 
@@ -257,6 +273,11 @@ func _show_final_score() -> void:
 	if Scoring.shows_out_in(course_data.holes.size()):
 		var front := Scoring.front_nine(scores)
 		text += "\nOut %d   In %d" % [front, total - front]
+	if dev_tools:
+		var each: PackedStringArray = []
+		for s in scores:
+			each.append(str(s))
+		_set_message("%s\nHoles in one: %d" % ["  ".join(each), scores.count(1)])
 	result_label.text = text
 	play_again_button.text = "Play again" if _last_course() else "Next course"
 
@@ -295,15 +316,56 @@ func _set_message(text: String) -> void:
 	message_label.text = text
 
 
-func _place_ball(cell: Vector2i) -> void:
+## `at` is the ball's exact spot, kept only while a variant asks for it; otherwise the ball sits on the tile's centre.
+func _place_ball(cell: Vector2i, at := Vector2.INF) -> void:
 	ball_cell = cell
-	course.ball_pos = ShotRules.cell_center(cell)
+	ball_at = variants.ball_point(cell, at)
+	course.ball_pos = ball_at
 	course.ball_height = 0.0
 
 
 func _lie() -> TileKind.Type:
-	return hole.get_tile(ball_cell)
+	return variants.lie(hole, ball_cell)
+
+
+func _distance_to(cell: Vector2i) -> float:
+	return variants.distance(ball_at, cell)
 
 
 func _max_range() -> float:
 	return Clubs.max_range(club, _lie())
+
+
+## Debug builds only: a Dev button that opens the variants and lets the developer move between holes and courses.
+func _add_dev_menu() -> void:
+	course_list = Variants.with_stretched_course(course_list)
+	dev_menu = DevMenu.new()
+	dev_menu.variants = variants
+	result_panel.get_parent().add_child(dev_menu)
+	dev_menu.set_courses(course_list)
+	dev_menu.variants_changed.connect(func() -> void: course.cup_radius = variants.cup_radius())
+	dev_menu.jump_requested.connect(_jump)
+	dev_menu.restart_requested.connect(_restart)
+
+
+## Moves `step` holes on (0 replays this one). A skipped hole counts as par; going back forgets its score.
+func _jump(step: int) -> void:
+	if round_over:
+		return
+	_stop_tweens()
+	var next := clampi(hole_index + step, 0, course_data.holes.size() - 1)
+	if next > hole_index and scores.size() == hole_index:
+		scores.append(hole.par)
+	scores.resize(mini(scores.size(), next))
+	hole_index = next
+	_start_hole()
+
+
+func _restart(index: int) -> void:
+	_stop_tweens()
+	_start_round(index, 1)
+
+
+func _stop_tweens() -> void:
+	for tween in get_tree().get_processed_tweens():
+		tween.kill()

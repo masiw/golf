@@ -47,12 +47,56 @@ var scatter := 0
 var rng := RandomNumberGenerator.new()
 
 
+## Rows with any of these keep their shape when a hole is stretched: tee, fringe, green, cup.
+const KEEP_ROW := "ECGH"
+
+
 ## A shot's result, plus the exact points needed to show and replay it.
 class Shot extends ShotRules.Result:
 	## Where the ball comes down, before any roll.
 	var carry_end := Vector2.ZERO
 	## Where the ball stops. The centre of its tile unless the cup is smaller than the tile.
 	var rest := Vector2.ZERO
+
+
+## `list` with one more course for trying the variants on longer holes: every hole of every course, about a third
+## longer (see `stretch`). Made when the game starts and never saved, so the course list itself is unchanged.
+static func with_stretched_course(list: CourseList) -> CourseList:
+	var stretched := CourseData.new()
+	stretched.course_name = "Stretched (test)"
+	for course in list.courses:
+		for hole in course.holes:
+			stretched.holes.append(stretch(hole))
+	var out := CourseList.new()
+	out.courses = list.courses.duplicate()
+	out.courses.append(stretched)
+	return out
+
+
+## A copy of `hole` about a third longer: rows spread evenly over the hole appear twice, so hazards grow with it.
+## Rows with the tee, fringe, green or cup keep their shape. Par stays the same.
+static func stretch(hole: HoleData) -> HoleData:
+	var plain: Array[int] = []
+	for y in hole.height():
+		var keep := false
+		for c in hole.rows[y]:
+			keep = keep or c in KEEP_ROW
+		if not keep:
+			plain.append(y)
+	var extra := {}
+	var wanted := ceili(hole.height() / 3.0)
+	for i in wanted if not plain.is_empty() else 0:
+		var y: int = plain[int((i + 0.5) * plain.size() / wanted) % plain.size()]
+		extra[y] = extra.get(y, 0) + 1
+	var rows := PackedStringArray()
+	for y in hole.height():
+		for i in 1 + extra.get(y, 0):
+			rows.append(hole.rows[y])
+	var out := HoleData.new()
+	out.hole_name = hole.hole_name + " (long)"
+	out.par = hole.par
+	out.rows = rows
+	return out
 
 
 func is_default() -> bool:
