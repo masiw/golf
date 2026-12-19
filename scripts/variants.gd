@@ -181,7 +181,9 @@ func resolve(hole: HoleData, at: Vector2, angle: float, power: float, club: Club
 	shot.rest = at
 	_travel(hole, shot, ball_cell, at, shot.end, false)
 	shot.carry_end = shot.rest
-	if not shot.hit_trees:
+	# With the whole-tile cup, coming down on the cup's tile holes the ball, as in the rules, before any roll.
+	var holed_on_landing := not exact() and hole.get_tile(shot.landing) == TileKind.Type.HOLE
+	if not shot.hit_trees and not holed_on_landing:
 		var run: float = power * ROLL[roll][club] * ROLL_SURFACE.get(hole.get_tile(shot.landing), 0.0)
 		if run > 0.0:
 			shot.end += dir * run
@@ -213,11 +215,12 @@ func _travel(hole: HoleData, shot: Shot, ball_cell: Vector2i, from: Vector2, to:
 		var point := from.lerp(to, float(i) / steps)
 		var cell := Vector2i(point.floor())
 		var type := hole.get_tile(cell)
+		# Like ShotRules' path, it lists the trees tile that stops the ball.
+		if cell != ball_cell and (shot.path.is_empty() or shot.path.back() != cell):
+			shot.path.append(cell)
 		if type == TileKind.Type.TREES:
 			shot.hit_trees = true
 			return
-		if cell != ball_cell and (shot.path.is_empty() or shot.path.back() != cell):
-			shot.path.append(cell)
 		shot.landing = cell
 		shot.rest = point
 		if rolling and type in ROLL_STOPS:

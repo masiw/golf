@@ -83,6 +83,8 @@ func test_roll_runs_on_and_stops_at_hazards() -> void:
 			"rolls into the water and stops there")
 	var trees := variants.resolve(_hole(), Vector2(0.5, 2.5), 0.0, 6.0, Clubs.Id.DRIVER)
 	assert_eq(trees.landing, Vector2i(6, 2), "rolls up to the trees")
+	assert_true(trees.hit_trees)
+	assert_eq(trees.path.back(), Vector2i(7, 2), "the path ends with the trees, as in the rules")
 	assert_eq(variants.resolve(_hole(), TEE, 0.0, 3.0, Clubs.Id.PUTTER).rest, TEE + Vector2(3.0, 0.0),
 			"a putt does not roll on")
 
@@ -107,6 +109,10 @@ func test_roll_with_the_whole_tile_cup_rests_on_a_tile_centre() -> void:
 	var onto_cup := variants.resolve(_hole(), TEE, 0.0, 5.0, Clubs.Id.DRIVER)
 	assert_eq(Vector2i(onto_cup.carry_end.floor()), Vector2i(5, 1), "comes down before the cup")
 	assert_eq(onto_cup.outcome, ShotRules.Outcome.HOLED, "rolls onto the cup tile")
+	variants.roll = 2
+	var on_cup := variants.resolve(_hole(), TEE, 0.0, 5.8, Clubs.Id.DRIVER)
+	assert_eq(on_cup.outcome, ShotRules.Outcome.HOLED, "comes down on the cup tile, which a long roll would leave")
+	assert_eq(on_cup.rest, Vector2(6.5, 1.5))
 
 
 func test_longer_clubs_swing_faster() -> void:
