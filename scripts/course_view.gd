@@ -23,6 +23,8 @@ var beam_length := 0.0
 var target_distance := 0.0
 var power_visible := false
 var power := 0.0
+## Radius of the cup in tiles, drawn at that size in the middle of its tile. 0 draws the usual cup tile.
+var cup_radius := 0.0
 
 
 func _process(_delta: float) -> void:
@@ -46,7 +48,11 @@ func _draw() -> void:
 	var ts := tile_size
 	for y in hole.height():
 		for x in hole.width():
-			TileDrawing.draw_tile(self, hole.get_tile(Vector2i(x, y)), Rect2(x * ts, y * ts, ts, ts))
+			var type := hole.get_tile(Vector2i(x, y))
+			if type == TileKind.Type.HOLE and cup_radius > 0.0:
+				_draw_small_cup(Rect2(x * ts, y * ts, ts, ts))
+			else:
+				TileDrawing.draw_tile(self, type, Rect2(x * ts, y * ts, ts, ts))
 	var grid_size := Vector2i(hole.width(), hole.height())
 	TileDrawing.draw_grid_lines(self, Rect2(Vector2.ZERO, Vector2(grid_size) * ts), grid_size)
 
@@ -71,6 +77,18 @@ func _draw() -> void:
 			draw_line(p - side, p + side, POWER_COLOR, 10.0, true)
 
 	_draw_ball(origin)
+
+
+## The cup at `cup_radius`, with its flag, on a green tile.
+func _draw_small_cup(rect: Rect2) -> void:
+	TileDrawing.draw_tile(self, TileKind.Type.GREEN, rect)
+	var c := rect.get_center()
+	var ts := rect.size.x
+	draw_circle(c, ts * cup_radius, TileDrawing.CUP_COLOR, true, -1.0, true)
+	var top := c - Vector2(0, ts * 0.8)
+	draw_line(c, top, TileDrawing.FLAGPOLE_COLOR, 3.0, true)
+	draw_colored_polygon(PackedVector2Array([top, top + Vector2(ts * 0.35, ts * 0.12), top + Vector2(0, ts * 0.24)]),
+			TileDrawing.FLAG_COLOR)
 
 
 func _draw_ball(ground: Vector2) -> void:

@@ -18,8 +18,10 @@ const NO_TARGET := Vector2i(-1, -1)
 
 
 ## The main scene playing `courses` in order, or the shipped course list when none are given.
+## It plays as a release build, without the dev menu (tested in test_dev_menu.gd).
 func _main(courses: Array[CourseData] = []) -> Node:
 	var main: Node = load("res://main.tscn").instantiate()
+	main.dev_tools = false
 	if not courses.is_empty():
 		var list := CourseList.new()
 		list.courses = courses
@@ -362,6 +364,7 @@ func test_development_settings_apply_to_the_first_round_only() -> void:
 	main.course_list = list
 	main.start_course = 2
 	main.start_hole = 3
+	main.dev_tools = false
 	add_node(main)
 	assert_eq(main.course_index, 1)
 	assert_eq(main.hole_index, 2)
