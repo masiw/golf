@@ -142,6 +142,42 @@ func test_every_button_can_be_reached_with_many_courses() -> void:
 	assert_true(scroll.get_global_rect().encloses(close.get_global_rect()), "Close scrolls into view")
 
 
+func test_final_score_lists_each_holes_strokes_and_the_holes_in_one() -> void:
+	var main := _main()
+	var holes: Array[HoleData] = main.course_data.holes
+	var played: Array[int] = []
+	for i in holes.size():
+		if i == 2:
+			_button(main, "Next hole").pressed.emit()  # Skipped: counts as par.
+			played.append(holes[i].par)
+			continue
+		main.strokes = 1 if i % 4 == 0 else 4
+		if i == 5:
+			main._finish_hole()
+			_button(main, "Replay this hole").pressed.emit()  # The replay's score replaces the first.
+			main.strokes = 1
+		main._finish_hole()
+		played.append(main.strokes)
+		main._on_result_button_pressed()
+	assert_true(main.round_over)
+	var each: PackedStringArray = []
+	for strokes in played:
+		each.append(str(strokes))
+	assert_eq(main.scores, played)
+	assert_eq(main.message_label.text, "%s\nHoles in one: %d" % ["  ".join(each), played.count(1)])
+	assert_true(played.count(1) >= 2, "the test has holes in one to count")
+
+
+func test_release_builds_show_no_scorecard_line() -> void:
+	var main := _main(false)
+	for i in main.course_data.holes.size():
+		main.strokes = 1
+		main._finish_hole()
+		main._on_result_button_pressed()
+	assert_true(main.round_over)
+	assert_eq(main.message_label.text, "")
+
+
 func test_replay_rescues_a_stuck_hole() -> void:
 	var main := _main()
 	main.strokes = 2
