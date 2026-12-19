@@ -62,6 +62,70 @@ func test_next_and_previous_hole() -> void:
 	assert_eq(main.scores.size(), 0)
 
 
+func test_replay_and_previous_hole_from_the_final_score() -> void:
+	var main := _main()
+	var last: int = main.course_data.holes.size()
+	main._start_round(0, last)
+	main.strokes = 3
+	main._finish_hole()
+	main._on_result_button_pressed()
+	assert_true(main.round_over)
+	_button(main, "Next hole").pressed.emit()
+	assert_true(main.round_over, "no next hole after the last")
+	_button(main, "Replay this hole").pressed.emit()
+	assert_false(main.round_over)
+	assert_eq(main.hole_index, last - 1)
+	assert_eq(main.scores.size(), last - 1, "the replayed hole's score is forgotten")
+	assert_false(main.result_panel.visible)
+	main.strokes = 3
+	main._finish_hole()
+	main._on_result_button_pressed()
+	_button(main, "Previous hole").pressed.emit()
+	assert_eq(main.hole_index, last - 2)
+	assert_eq(main.scores.size(), last - 2)
+
+
+func test_back_to_the_whole_tile_cup_moves_the_ball_to_its_tiles_centre() -> void:
+	var main := _main()
+	main.variants.cup = 2
+	var cell: Vector2i = main.ball_cell + Vector2i(0, -2)
+	main._place_ball(cell, ShotRules.cell_center(cell) + Vector2(0.3, 0.2))
+	main._enter_aim("")
+	main._on_tile_tapped(cell + Vector2i(0, -1))
+	_button(main, "Cup:").pressed.emit()  # From the smallest cup round to the whole tile.
+	assert_eq(main.variants.cup, 0)
+	assert_eq(main.ball_at, ShotRules.cell_center(cell))
+	assert_eq(main.course.ball_pos, main.ball_at)
+	assert_eq(main.target_cell, Vector2i(-1, -1), "aiming starts again")
+
+
+func test_back_to_the_whole_tile_cup_next_to_the_cup_finishes_the_hole() -> void:
+	var main := _main()
+	main.variants.cup = 2
+	var cup: Vector2i = main.hole.find_tile(TileKind.Type.HOLE)
+	main._place_ball(cup, ShotRules.cell_center(cup) + Vector2(0.4, 0))
+	main.strokes = 2
+	main._enter_aim("")
+	_button(main, "Cup:").pressed.emit()  # From the smallest cup round to the whole tile.
+	assert_eq(main.state, main.State.DONE)
+	assert_eq(main.scores, [2] as Array[int])
+
+
+func test_every_button_can_be_reached_with_many_courses() -> void:
+	var main := _main()
+	var list := CourseList.new()
+	for i in 8:
+		list.courses.append(main.course_list.courses[0])
+	main.dev_menu.set_courses(list)
+	main.dev_menu.toggle()
+	await wait_until(func() -> bool: return false, 0.1)
+	var scroll: ScrollContainer = main.dev_menu.panel.find_children("*", "ScrollContainer", true, false)[0]
+	var close := _button(main, "Close")
+	scroll.ensure_control_visible(close)
+	await wait_until(func() -> bool: return false, 0.1)
+	assert_true(scroll.get_global_rect().encloses(close.get_global_rect()), "Close scrolls into view")
+
+
 func test_replay_rescues_a_stuck_hole() -> void:
 	var main := _main()
 	main.strokes = 2

@@ -127,6 +127,9 @@ func _start_hole() -> void:
 
 
 func _enter_aim(message: String) -> void:
+	if hole.get_tile(ball_cell) == TileKind.Type.HOLE and not variants.exact():
+		_finish_hole()  # Left next to a small cup when the dev menu switched back to the whole tile.
+		return
 	state = State.AIM
 	target_cell = Vector2i(-1, -1)
 	course.ball_height = 0.0
@@ -343,15 +346,25 @@ func _add_dev_menu() -> void:
 	dev_menu.variants = variants
 	result_panel.get_parent().add_child(dev_menu)
 	dev_menu.set_courses(course_list)
-	dev_menu.variants_changed.connect(func() -> void: course.cup_radius = variants.cup_radius())
+	dev_menu.variants_changed.connect(_on_variants_changed)
 	dev_menu.jump_requested.connect(_jump)
 	dev_menu.restart_requested.connect(_restart)
 
 
-## Moves `step` holes on (0 replays this one). A skipped hole counts as par; going back forgets its score.
+func _on_variants_changed() -> void:
+	course.cup_radius = variants.cup_radius()
+	if state == State.AIM:
+		# Back to the whole-tile cup, a ball off its tile's centre moves to it, and aiming starts again from there.
+		_place_ball(ball_cell, ball_at)
+		_enter_aim(AIM_HINT)
+
+
+## Moves `step` holes on (0 replays this one), also from the final score. A skipped hole counts as par;
+## going back forgets its score. There is no next hole after the last.
 func _jump(step: int) -> void:
-	if round_over:
+	if step > 0 and hole_index == course_data.holes.size() - 1:
 		return
+	round_over = false
 	_stop_tweens()
 	var next := clampi(hole_index + step, 0, course_data.holes.size() - 1)
 	if next > hole_index and scores.size() == hole_index:
