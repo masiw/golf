@@ -104,8 +104,9 @@ func test_roll_with_the_whole_tile_cup_rests_on_a_tile_centre() -> void:
 	assert_almost(shot.carry_end.x, 2.5)
 	assert_eq(shot.landing, Vector2i(2, 1))
 	assert_eq(shot.rest, Vector2(2.5, 1.5))
-	assert_eq(variants.resolve(_hole(), TEE, 0.0, 5.5, Clubs.Id.DRIVER).outcome, ShotRules.Outcome.HOLED,
-			"rolls onto the cup tile")
+	var onto_cup := variants.resolve(_hole(), TEE, 0.0, 5.0, Clubs.Id.DRIVER)
+	assert_eq(Vector2i(onto_cup.carry_end.floor()), Vector2i(5, 1), "comes down before the cup")
+	assert_eq(onto_cup.outcome, ShotRules.Outcome.HOLED, "rolls onto the cup tile")
 
 
 func test_longer_clubs_swing_faster() -> void:
