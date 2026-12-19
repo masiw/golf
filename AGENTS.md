@@ -143,12 +143,13 @@ Don't edit them by hand.
 | Path | What |
 |---|---|
 | `main.tscn` | The only scene: `Main` (game.gd) → `CourseView` (Node2D) + `UI` CanvasLayer HUD |
-| `scripts/game.gd` | State machine (`AIM → SWING_DIRECTION → SWING_POWER → FLIGHT → DONE`), input, flight animation, HUD updates. No rules of its own |
+| `scripts/game.gd` | State machine (`AIM → SWING_DIRECTION → SWING_POWER → FLIGHT → DONE`), input, flight animation, HUD updates. No rules of its own: shots go through `Variants`. Adds the dev menu when `dev_tools` is on (debug builds) |
+| `scripts/dev_menu.gd` | Dev menu, debug builds only (#106): a bar at the top that opens it; switches variants, replays or skips holes, restarts on a course. Only reports choices; the game acts on them |
 | `scripts/course_view.gd` | Draws everything in `_draw()` (no sprites yet), tiles and grid lines through `TileDrawing`; emits `tile_tapped(cell)` |
 | `scripts/tile_drawing.gd` | Static tile drawing (fill, decorations, grid lines) shared by the course view and the course tool |
 | `scripts/clubs.gd` | Static club tables: range, per-lie distance multipliers, swing speed, club suggestion |
 | `scripts/shot_rules.gd` | Static shot rules: valid targets, tiles crossed, trees, cup, water drop, out of bounds (`ShotRules.resolve` → `Result`) |
-| `scripts/variants.gd` | Swing variants for the developer to try out (#106): cup size, club speed, roll, scatter. At the defaults it plays exactly as `ShotRules` and `Clubs`. Not a rule of the game: the specs don't describe it |
+| `scripts/variants.gd` | Swing variants for the developer to try out (#106): cup size, club speed, roll, scatter. At the defaults it plays exactly as `ShotRules` and `Clubs`. Not a rule of the game: the specs don't describe it. Also makes the stretched test course |
 | `scripts/swing.gd` | Static swing motion: beam sweep and power bar |
 | `scripts/scoring.gd` | Static scoring: score names, round score against par, Out/In totals |
 | `scripts/hole_check.gd` | Static hole checks: everything that breaks the hole format (`HoleCheck.problems`), shared by the course tests and the course tool |
@@ -210,6 +211,10 @@ draft: allowed, but neither played nor checked.
 - Rules live in static functions (`clubs.gd`, `shot_rules.gd`, `swing.gd`, `scoring.gd`, `hole_check.gd`) and are tested directly.
   Keep new rule logic there, not in `game.gd`. `tests/test_main_scene.gd` drives the scene only for flow
   (input, state changes, HUD text).
+- Tests run as a debug build, so the main scene adds the dev menu and the stretched test course. Tests of the round
+  itself set `dev_tools = false` before adding the scene, to play as a release build; `tests/test_dev_menu.gd`
+  covers the dev menu. Anything that only debug builds should have goes behind `dev_tools` (`OS.is_debug_build()`),
+  never into `main.tscn`.
 - Enabled editor plugins also run during headless editor runs: the import in `tools/run_tests.sh` and CI, and exports.
   So the course tool's `_enter_tree` only builds its UI: no file access, saving or playing there. It loads the courses
   when the Course tab is first shown.
